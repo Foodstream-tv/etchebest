@@ -8,6 +8,7 @@ import AuthHeroImage from "@/components/auth/AuthHeroImage";
 import AuthRoomAvatars from "@/components/auth/AuthRoomAvatars";
 import { authDisplay } from "@/components/auth/authFont";
 import { useI18n } from "@/i18n";
+import { trackEvent } from "@/lib/analytics";
 import { getLives, type LiveDTO } from "@/lib/lives";
 
 // Real sessions only: nothing is shown when the API has no live or scheduled session.
@@ -54,6 +55,10 @@ export default function AuthHero() {
   const { t, locale } = useI18n();
   const pathname = usePathname();
   const { live, upcoming } = useAuthLives();
+
+  useEffect(() => {
+    trackEvent("page_view");
+  }, [pathname]);
 
   const featured = live ?? upcoming[0] ?? null;
   const isLive = Boolean(live);
@@ -113,6 +118,7 @@ export default function AuthHero() {
       <div className="mt-7 flex flex-wrap items-center gap-3">
         <Link
           href="/home"
+          onClick={() => trackEvent("cta_click", { cta: "hero_discover" })}
           className="rounded-2xl bg-[#ff7a1a] px-7 py-4 text-lg font-semibold text-[#1a0f05] shadow-[0_10px_30px_rgba(255,122,26,0.25)] transition hover:bg-[#ff8d3a]"
         >
           {t("authHero.cta.discover")}
@@ -121,6 +127,7 @@ export default function AuthHero() {
         {pathname !== "/signup" ? (
           <Link
             href="/signup"
+            onClick={() => trackEvent("cta_click", { cta: "hero_signup_creator" })}
             className="rounded-2xl border border-black/20 px-7 py-4 text-lg font-semibold text-[#1f1711] transition hover:bg-black/5 dark:border-white/25 dark:text-[#f5ede0] dark:hover:bg-white/10"
           >
             {t("authHero.cta.creator")}

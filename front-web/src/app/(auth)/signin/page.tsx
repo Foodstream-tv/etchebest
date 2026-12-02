@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/useAuth";
 import { useAuthSubmit } from "@/lib/useAuthSubmit";
 import { apiFetch, ApiError } from "@/lib/api";
 import { BANNED_ERROR, formatBanMessage, SESSION_TOKEN } from "@/lib/session";
+import { trackEvent } from "@/lib/analytics";
 import { useI18n } from "@/i18n";
 import AuthCard from "@/components/auth/AuthCard";
 import TextField from "@/components/auth/TextField";
@@ -150,6 +151,7 @@ export default function SignInPage() {
       bottomText={t("auth.signin.noAccount")}
       bottomLinkHref="/signup"
       bottomLinkLabel={t("auth.signin.signupLink")}
+      onBottomLinkClick={() => trackEvent("cta_click", { cta: "signin_to_signup" })}
     >
       {resetSuccess ? (
         <div
