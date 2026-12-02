@@ -11,6 +11,7 @@ type AuthCardProps = Readonly<{
   bottomText?: string;
   bottomLinkHref?: string;
   bottomLinkLabel?: string;
+  onBottomLinkClick?: () => void;
   showForgotPassword?: boolean;
   children: ReactNode;
 }>;
@@ -21,6 +22,7 @@ export default function AuthCard({
   bottomText,
   bottomLinkHref,
   bottomLinkLabel,
+  onBottomLinkClick,
   showForgotPassword = false,
   children,
 }: AuthCardProps) {
@@ -66,6 +68,7 @@ export default function AuthCard({
 
               <Link
                 href={bottomLinkHref}
+                onClick={onBottomLinkClick}
                 className="font-semibold text-[#1f1711] underline decoration-orange-500 decoration-2 underline-offset-4 transition hover:text-orange-600 dark:text-[#f5ede0] dark:hover:text-orange-300"
               >
                 {bottomLinkLabel}
