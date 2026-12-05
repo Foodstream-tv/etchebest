@@ -28,6 +28,7 @@ const sharedFr = {
     "nav.profile": "Profil",
     "nav.searchPlaceholder": "Rechercher un chef ou un live",
     "nav.searchAria": "Rechercher un chef ou un live",
+    "nav.searchClose": "Fermer la recherche",
     "nav.searchResultsAria": "Résultats de recherche",
     "nav.chefs": "Chefs",
     "nav.noResults": "Aucun résultat trouvé.",

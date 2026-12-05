@@ -31,6 +31,7 @@ export const en: Record<keyof typeof fr, string> = {
   "nav.profile": "Profile",
   "nav.searchPlaceholder": "Search a chef or a live",
   "nav.searchAria": "Search a chef or a live",
+  "nav.searchClose": "Close search",
   "nav.searchResultsAria": "Search results",
   "nav.chefs": "Chefs",
   "nav.noResults": "No results found.",
