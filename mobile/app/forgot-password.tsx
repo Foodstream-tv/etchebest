@@ -10,7 +10,7 @@ import Button from '@/components/ui/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import apiService from '@/services/api';
-import { isApiError } from '@/utils/authErrors';
+import { isApiError, rateLimitedMessage } from '@/utils/authErrors';
 import { validateLoginEmail } from '@/utils/validation';
 
 export default function ForgotPasswordScreen() {
@@ -47,7 +47,7 @@ export default function ForgotPasswordScreen() {
             await apiService.forgotPassword(email);
             setSent(true);
         } catch (err) {
-            setError(isApiError(err) ? t('auth.forgot.errorFailed') : t('auth.forgot.errorGeneric'));
+            setError(rateLimitedMessage(err, t) ?? (isApiError(err) ? t('auth.forgot.errorFailed') : t('auth.forgot.errorGeneric')));
         } finally {
             submittingRef.current = false;
             setLoading(false);

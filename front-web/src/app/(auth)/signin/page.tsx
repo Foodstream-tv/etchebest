@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { useAuthSubmit } from "@/lib/useAuthSubmit";
 import { apiFetch, ApiError } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 import { BANNED_ERROR, formatBanMessage, SESSION_TOKEN } from "@/lib/session";
 import { trackEvent } from "@/lib/analytics";
 import { useI18n } from "@/i18n";
@@ -130,6 +131,12 @@ export default function SignInPage() {
         err.body?.error === BANNED_ERROR
       ) {
         setError(formatBanMessage(err.body?.bannedUntil, locale));
+        return;
+      }
+
+      const limited = rateLimitedMessage(err, t);
+      if (limited) {
+        setError(limited);
         return;
       }
 

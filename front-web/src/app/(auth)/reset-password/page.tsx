@@ -7,6 +7,7 @@ import AuthCard from "@/components/auth/AuthCard";
 import PasswordField from "@/components/auth/PasswordField";
 import { useI18n } from "@/i18n";
 import { apiFetch, ApiError } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -53,7 +54,7 @@ function ResetPasswordForm() {
       router.push("/signin?reset=success");
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body?.error || t("auth.reset.errorInvalidToken"));
+        setError(rateLimitedMessage(err, t) ?? (err.body?.error || t("auth.reset.errorInvalidToken")));
       } else {
         setError(err instanceof Error ? err.message : t("auth.reset.errorInvalidToken"));
       }
