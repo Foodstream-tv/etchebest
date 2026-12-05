@@ -76,15 +76,15 @@ export default function WatchTagSection({
     return Array.isArray(lives) ? lives : [];
   }, [lives]);
 
-  const CARD_GAP = 24; // the row's gap-6
-
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
 
     // One step is a whole number of cards (the cards snap into place): a fixed distance would stop between two.
     const row = scrollRef.current;
     const card = row.firstElementChild as HTMLElement | null;
-    const step = card ? card.offsetWidth + CARD_GAP : 430 + CARD_GAP;
+    if (!card) return;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const step = card.offsetWidth + gap;
     const cardsPerStep = Math.max(1, Math.floor(row.clientWidth / step));
     row.scrollBy({
       left: (direction === "left" ? -1 : 1) * cardsPerStep * step,
