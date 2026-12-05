@@ -40,7 +40,7 @@ export default function PasswordField({
           aria-label={show ? t("auth.password.hide") : t("auth.password.show")}
           aria-pressed={show}
           disabled={disabled}
-          className="rounded-lg p-1 text-gray-500 transition hover:bg-black/5 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200"
+          className="rounded-lg p-1 text-gray-500 max-md:p-3 transition hover:bg-black/5 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200"
         >
           {show ? (
             <EyeOff className="h-5 w-5" aria-hidden="true" />

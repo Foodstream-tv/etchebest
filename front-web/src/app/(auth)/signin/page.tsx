@@ -204,7 +204,7 @@ export default function SignInPage() {
 
           <Link
             href="/forgot-password"
-            className="text-xs font-medium text-orange-500 transition hover:text-orange-400 hover:underline dark:text-orange-400 dark:hover:text-orange-300"
+            className="text-xs font-medium text-orange-500 max-md:inline-block max-md:-my-3.5 max-md:py-3.5 transition hover:text-orange-400 hover:underline dark:text-orange-400 dark:hover:text-orange-300"
           >
             {t("auth.signin.forgotPassword")}
           </Link>

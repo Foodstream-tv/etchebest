@@ -773,7 +773,7 @@ export default function WatchRoomPage() {
                     </div>
                     <Link
                       href={`/broadcast/${encodeURIComponent(roomId || "")}?mode=host`}
-                      className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-[#1a0f05] shrink-0 hover:bg-orange-400 transition shadow-md"
+                      className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold max-md:min-h-11 text-[#1a0f05] shrink-0 hover:bg-orange-400 transition shadow-md"
                     >
                       <Radio className="h-4 w-4" />
                       {t("watch.room.startLiveBtn")}

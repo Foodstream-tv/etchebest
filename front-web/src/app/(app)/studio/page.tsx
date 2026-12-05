@@ -649,7 +649,7 @@ export default function StudioPage() {
                       key={item.step}
                       type="button"
                       onClick={() => setActiveStep(item.step)}
-                      className={`flex flex-col items-center sm:items-start rounded-xl px-2.5 py-2 sm:px-3 sm:py-2.5 text-left transition ${
+                      className={`flex flex-col items-center sm:items-start rounded-xl px-2.5 py-2 sm:px-3 sm:py-2.5 max-md:min-h-11 text-left transition ${
                         isCurrent
                           ? "bg-orange-500 text-[#1a0f05] shadow-sm"
                           : isDone
@@ -707,7 +707,7 @@ export default function StudioPage() {
                       value={marmitonUrl}
                       onChange={(e) => setMarmitonUrl(e.target.value)}
                       placeholder={t("studio.marmiton.placeholder")}
-                      className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3.5 py-2.5 text-sm outline-none placeholder:text-gray-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white dark:placeholder:text-white/35"
+                      className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3.5 py-2.5 max-md:min-h-11 text-sm outline-none placeholder:text-gray-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white dark:placeholder:text-white/35"
                     />
                     <button
                       type="button"
@@ -966,7 +966,7 @@ export default function StudioPage() {
                             type="button"
                             disabled={isDisabled}
                             onClick={() => appendDescriptionHint(hint)}
-                            className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition ${
+                            className={`rounded-full px-3 py-1.5 max-md:py-2.5 text-xs font-medium ring-1 transition ${
                               isDisabled
                                 ? "cursor-not-allowed opacity-40 bg-gray-100 text-gray-400 ring-gray-200 dark:bg-white/5 dark:text-white/30 dark:ring-white/5"
                                 : "bg-white text-gray-700 ring-black/5 hover:bg-gray-100 dark:bg-white/5 dark:text-white/75 dark:ring-white/10 dark:hover:bg-white/10"
@@ -1005,7 +1005,7 @@ export default function StudioPage() {
                           value={newIngName}
                           onChange={(e) => setNewIngName(e.target.value)}
                           placeholder={t("studio.recipe.ingNamePlaceholder")}
-                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1018,7 +1018,7 @@ export default function StudioPage() {
                           value={newIngQty}
                           onChange={(e) => setNewIngQty(e.target.value)}
                           placeholder={t("studio.recipe.ingQtyPlaceholder")}
-                          className="w-28 rounded-xl border border-black/8 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="w-28 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1029,7 +1029,7 @@ export default function StudioPage() {
                         <button
                           type="button"
                           onClick={addIngredient}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
+                          className="inline-flex h-9 w-9 max-md:h-11 max-md:w-11 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
                           title={t("studio.recipe.addIngredient")}
                         >
                           <Plus className="h-4 w-4" />
@@ -1080,7 +1080,7 @@ export default function StudioPage() {
                           value={newPrepStep}
                           onChange={(e) => setNewPrepStep(e.target.value)}
                           placeholder={t("studio.recipe.stepPlaceholder")}
-                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1091,7 +1091,7 @@ export default function StudioPage() {
                         <button
                           type="button"
                           onClick={addPrepStep}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
+                          className="inline-flex h-9 w-9 max-md:h-11 max-md:w-11 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
                           title={t("studio.recipe.addStep")}
                         >
                           <Plus className="h-4 w-4" />
@@ -1305,7 +1305,7 @@ export default function StudioPage() {
                           value={newPlatingStep}
                           onChange={(e) => setNewPlatingStep(e.target.value)}
                           placeholder={t("studio.recipe.platingPlaceholder")}
-                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1316,7 +1316,7 @@ export default function StudioPage() {
                         <button
                           type="button"
                           onClick={addPlatingStep}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
+                          className="inline-flex h-9 w-9 max-md:h-11 max-md:w-11 items-center justify-center rounded-xl bg-orange-500 text-[#1a0f05] transition hover:bg-orange-400 shrink-0"
                           title={t("studio.recipe.addPlating")}
                         >
                           <Plus className="h-4 w-4" />

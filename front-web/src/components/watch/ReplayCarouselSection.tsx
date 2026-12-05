@@ -186,7 +186,7 @@ export default function ReplayCarouselSection({ title, replays, onDeleteReplay }
                             setOpenMenuReplayId((prev) => (prev === replay.id ? null : replay.id));
                           }}
                           aria-label={t("replays.optionsAria")}
-                          className="grid h-7 w-7 place-items-center rounded-lg text-gray-400 transition hover:bg-black/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white"
+                          className="-m-2 grid h-11 w-11 place-items-center rounded-lg md:m-0 md:h-7 md:w-7 text-gray-400 transition hover:bg-black/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white"
                         >
                           <MoreVertical className="h-4 w-4" />
                         </button>

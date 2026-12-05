@@ -328,7 +328,7 @@ export default function WatchTagSection({
                     type="button"
                     onClick={() => void handleDelete(live)}
                     disabled={deletingId === live.id}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold max-md:min-h-11 text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     {t("watch.deleteLive")}
