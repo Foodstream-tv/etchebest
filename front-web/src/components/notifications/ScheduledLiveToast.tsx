@@ -174,7 +174,7 @@ export default function ScheduledLiveToast() {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{title}</p>
 
-          <p className="mt-0.5 line-clamp-2 text-sm text-white/85 sm:line-clamp-none">
+          <p className="mt-0.5 line-clamp-3 text-sm text-white/85 sm:line-clamp-none">
             {message}
           </p>
 
@@ -186,7 +186,7 @@ export default function ScheduledLiveToast() {
                 const url = getGoogleCalendarUrl(calendarOptions);
                 window.open(url, "_blank", "noopener,noreferrer");
               }}
-              className="inline-flex items-center gap-1.5 min-h-10 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               <span>{t("notifications.scheduled.agenda")}</span>
@@ -197,7 +197,7 @@ export default function ScheduledLiveToast() {
                 e.stopPropagation();
                 downloadIcsFile(calendarOptions);
               }}
-              className="inline-flex items-center gap-1.5 min-h-10 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <Download className="h-3.5 w-3.5" />
               <span>.ics</span>
@@ -209,7 +209,7 @@ export default function ScheduledLiveToast() {
           type="button"
           onClick={dismiss}
           aria-label={t("notifications.scheduled.hideAria")}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/70 sm:h-8 sm:w-8 transition hover:bg-white/15 hover:text-white"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/70 sm:h-8 sm:w-8 transition hover:bg-white/15 hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

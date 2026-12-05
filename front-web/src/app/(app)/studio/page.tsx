@@ -966,7 +966,7 @@ export default function StudioPage() {
                             type="button"
                             disabled={isDisabled}
                             onClick={() => appendDescriptionHint(hint)}
-                            className={`rounded-full px-3 py-1.5 max-md:py-2.5 text-xs font-medium ring-1 transition ${
+                            className={`rounded-full px-3 py-1.5 max-md:min-h-11 text-xs font-medium ring-1 transition ${
                               isDisabled
                                 ? "cursor-not-allowed opacity-40 bg-gray-100 text-gray-400 ring-gray-200 dark:bg-white/5 dark:text-white/30 dark:ring-white/5"
                                 : "bg-white text-gray-700 ring-black/5 hover:bg-gray-100 dark:bg-white/5 dark:text-white/75 dark:ring-white/10 dark:hover:bg-white/10"
