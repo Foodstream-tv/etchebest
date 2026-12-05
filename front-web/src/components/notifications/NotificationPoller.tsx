@@ -45,6 +45,12 @@ export default function NotificationPoller() {
     pathnameRef.current = pathname;
   }, [pathname]);
 
+  // Same for the translator: switching the language must not trigger a request (and a second notification).
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const userId = user?.id;
   const enabled = Boolean(ready && userId && token);
 
@@ -69,7 +75,7 @@ export default function NotificationPoller() {
       if (pathnameRef.current !== "/profile" && unreadActivities.length > 0) {
         unreadActivities.forEach((activity) => {
           pushNotification({
-            title: t("notifications.newActivity"),
+            title: tRef.current("notifications.newActivity"),
             message: activity.text,
             href: "/profile",
           });
@@ -83,7 +89,7 @@ export default function NotificationPoller() {
     } catch {
       // Échec silencieux pour éviter de gêner l'utilisateur.
     }
-  }, [enabled, userId, token, pushNotification, t]);
+  }, [enabled, userId, token, pushNotification]);
 
   useEffect(() => {
     void checkActivities();
