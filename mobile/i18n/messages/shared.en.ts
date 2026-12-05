@@ -546,6 +546,7 @@ const sharedEn = {
     "auth.signup.hasAccount": "Already have an account?",
     "auth.signup.signinLink": "Sign in",
     "auth.verify.label": "Verification",
+    "auth.rateLimited": "Too many attempts. Try again in {count} minute{plural}.",
     "auth.verify.title": "Verify your account",
     "auth.verify.subtitle": "Enter the 6-digit code sent to {target}.",
     "auth.verify.codeLabel": "Verification code",

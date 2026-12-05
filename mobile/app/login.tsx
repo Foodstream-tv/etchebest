@@ -12,7 +12,7 @@ import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import apiService from '@/services/api';
 import { formatBanMessage } from '@/services/session';
-import { bodyString, isApiError, isBannedError, isUnverifiedError } from '@/utils/authErrors';
+import { bodyString, isApiError, isBannedError, isUnverifiedError, rateLimitedMessage } from '@/utils/authErrors';
 import { completeSignIn, ProfileUnavailableError } from '@/utils/completeSignIn';
 import { validateLoginEmail, validateLoginPassword } from '@/utils/validation';
 
@@ -78,6 +78,7 @@ export default function LoginScreen() {
             await completeSignIn(login.token);
             router.replace('/');
         } catch (error) {
+            const limited = rateLimitedMessage(error, t);
             if (isUnverifiedError(error)) {
                 const info = {
                     userId: bodyString(error, 'userId'),
@@ -91,6 +92,9 @@ export default function LoginScreen() {
             } else if (isApiError(error) && (error.status === 401 || error.status === 400)) {
                 // 400: the backend refuses passwords shorter than 8 characters, they can never match an account.
                 setApiError(t('auth.signin.invalidCreds'));
+            } else if (limited) {
+                // The server limits the attempts per account and per address: tell the user to wait, not that it broke.
+                setApiError(limited);
             } else if (error instanceof ProfileUnavailableError) {
                 setApiError(
                     isBannedError(error.cause)

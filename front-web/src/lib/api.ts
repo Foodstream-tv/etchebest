@@ -12,6 +12,7 @@ export type ApiErrorBody = {
   email?: string;
   banReason?: string;
   bannedUntil?: string | null;
+  retryAfterSec?: number;
 } | null;
 
 // Error thrown by apiFetch on a non-OK response. Carries the HTTP status and

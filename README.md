@@ -168,6 +168,7 @@ ignoré par Git ; partez de `.env.example`. Les variables les plus utiles :
 | `APP_URL` | URL du front web (liens des e-mails, retour de la connexion Google). |
 | `ALLOWED_REDIRECT_ORIGINS` | Autres origines autorisées pour le retour Google (ex. `http://localhost:3002`). |
 | `CORS_ALLOWED_ORIGINS` | Autres applications autorisées à appeler l'API avec le cookie de session (ex. l'analytics en production). En `DEV_MODE`, tout `localhost` est accepté. |
+| `TRUSTED_PROXIES` | Proxys inverses dont l'en-tête `X-Forwarded-For` est cru (adresses ou réseaux séparés par des virgules). La connexion, l'inscription, les codes et la réinitialisation sont limités par adresse de client : derrière nginx, il faut le nommer (`127.0.0.1,::1` sur la VM, déjà la valeur par défaut du compose VM ; les réseaux privés avec le compose local, où le front relaie l'API), sinon tous les clients partagent une seule limite. Vide pour le serveur seul : aucun en-tête n'est cru. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Connexion Google (facultatif). |
 | `GOOGLE_MOBILE_CLIENT_IDS` | Identifiants OAuth de l'application mobile (web, Android, iOS), séparés par des virgules. La connexion Google mobile n'accepte que les jetons émis pour `GOOGLE_CLIENT_ID` ou l'un d'eux. |
 | `PRIVACY_CONTACT_EMAIL` | Contact affiché dans la politique de confidentialité. |
