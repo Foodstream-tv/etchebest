@@ -610,7 +610,7 @@ export default function StudioPage() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-10">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Main Form Column */}
           <section className="rounded-[32px] border border-black/8 bg-white/72 p-5 text-gray-900 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md md:p-7 dark:border-white/10 dark:bg-[#1f1712]/60 dark:text-gray-100 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
             {/* Header */}
@@ -851,8 +851,8 @@ export default function StudioPage() {
                 </div>
 
                 {/* Recipe times: prep, rest and cooking timer */}
-                <div className="grid gap-5">
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <Field label={t("studio.recipe.prepTime")}>
                     <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
                       <NumberStepper
@@ -1485,7 +1485,7 @@ export default function StudioPage() {
                 <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
                   {t("studio.broadcast.scheduleHint")}
                 </p>
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <Field label={t("studio.broadcast.dateField")}>
                     <div className="flex w-full items-center gap-3 rounded-2xl border border-black/8 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
                       <Calendar

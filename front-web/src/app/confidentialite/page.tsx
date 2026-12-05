@@ -92,7 +92,7 @@ export default function ConfidentialitePage() {
         </p>
       </div>
 
-      <section className="grid gap-5 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {sections.map((section) => (
           <article
             key={section.title}

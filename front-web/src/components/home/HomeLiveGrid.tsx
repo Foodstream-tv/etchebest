@@ -274,7 +274,7 @@ export default function HomeLiveGrid({
           ) : items.length > 0 ? (
             <>
               <div
-                className="grid gap-3 sm:grid-cols-3"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                 aria-label={t("home.statsAria")}
               >
                 <article

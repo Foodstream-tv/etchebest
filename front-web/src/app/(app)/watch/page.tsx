@@ -236,7 +236,7 @@ export default function WatchListPage() {
               role="status"
               aria-live="polite"
               aria-label={t("common.loading")}
-              className="grid gap-6 md:grid-cols-2 xl:grid-cols-3"
+              className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
             >
               {Array.from({ length: 6 }).map((_, i) => (
                 <div

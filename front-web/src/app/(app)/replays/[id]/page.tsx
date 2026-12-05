@@ -449,7 +449,7 @@ export default function ReplayDetailPage() {
             </div>
           </div>
 
-          <div className="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-8">
+          <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-8">
             <div>
               <h1 className="font-display text-2xl font-semibold tracking-tight text-gray-950 dark:text-white md:text-3xl">
                 {replay.title}

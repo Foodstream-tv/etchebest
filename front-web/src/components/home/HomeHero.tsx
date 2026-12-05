@@ -43,7 +43,7 @@ export default function HomeHero({ onSearch }: HomeHeroProps) {
   return (
     <section
       aria-labelledby="home-hero-title"
-      className={`${jakarta.className} grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-4`}
+      className={`${jakarta.className} grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-center lg:gap-4`}
     >
       <div className="relative z-20 pt-2">
         <h1

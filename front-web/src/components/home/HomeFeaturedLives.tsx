@@ -132,7 +132,7 @@ export default function HomeFeaturedLives({ query, tags = [] }: Props) {
         <div
           role="status"
           aria-label={t("home.featured.loadingAria")}
-          className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4"
         >
           {Array.from({ length: 4 }).map((_, index) => (
             <div
@@ -149,7 +149,7 @@ export default function HomeFeaturedLives({ query, tags = [] }: Props) {
           ))}
         </div>
       ) : displayedLives.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {displayedLives.map((live) => (
             <LiveGridCard
               key={live.id}

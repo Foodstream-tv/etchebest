@@ -159,7 +159,7 @@ export default function PublicProfilePage() {
           {t("profile.public.backToLives")}
         </Link>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
           <aside className="space-y-6" aria-label={t("profile.public.info")}>
             <ProfileCard>
               <div className="flex flex-col items-center text-center">

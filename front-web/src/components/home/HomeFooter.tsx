@@ -9,7 +9,7 @@ export default function HomeFooter() {
   return (
     <footer className="mt-20 border-t border-black/8 bg-transparent dark:border-white/10">
       <div className="mx-auto w-full max-w-7xl px-6 py-10">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <h2 className="font-display text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-50">
               Foodstream

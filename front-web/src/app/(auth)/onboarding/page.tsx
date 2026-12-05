@@ -228,7 +228,7 @@ export default function OnboardingPage() {
               <legend className="text-base font-semibold text-gray-900 dark:text-gray-50">
                 {t("onboarding.level.title")}
               </legend>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {levelOptions.map((item) => (
                   <OptionCard
                     key={item.value}
