@@ -26,6 +26,7 @@ export default function CartDrawer() {
         type="button"
         onClick={closeCart}
         aria-label={t("shop.cart.close")}
+        inert={!isOpen}
         className={`fixed inset-0 z-40 border-0 bg-black/40 transition outline-none cursor-default ${
           isOpen
             ? "pointer-events-auto opacity-100"
@@ -35,7 +36,8 @@ export default function CartDrawer() {
 
       <aside
         aria-labelledby="cart-drawer-title"
-        aria-modal="true"
+        aria-modal={isOpen}
+        inert={!isOpen}
         role="dialog"
         className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl transition-transform dark:border-white/10 dark:bg-[#1f1712] ${
           isOpen ? "translate-x-0" : "translate-x-full"
