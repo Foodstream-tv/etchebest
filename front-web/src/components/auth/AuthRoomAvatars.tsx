@@ -54,7 +54,7 @@ export default function AuthRoomAvatars({ chefLabel, guestLabel }: AuthRoomAvata
           <div className="absolute inset-x-3 bottom-0 top-2">
             <ChefAvatar skin={p.skin} apron={p.apron} />
           </div>
-          <span className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-[11px] font-medium text-[#f5ede0] backdrop-blur-sm">
+          <span className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-[#f5ede0] backdrop-blur-sm">
             <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">{p.label}</span>
           </span>

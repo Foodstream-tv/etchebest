@@ -14,7 +14,7 @@ export default function ProfileStatMiniCard({
         {value}
       </p>
 
-      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         {label}
       </p>
     </article>

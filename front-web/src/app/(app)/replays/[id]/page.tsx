@@ -671,7 +671,7 @@ export default function ReplayDetailPage() {
                           </a>
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+                      <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
                         {t("recipe.citationLegal")}
                       </p>
                     </div>

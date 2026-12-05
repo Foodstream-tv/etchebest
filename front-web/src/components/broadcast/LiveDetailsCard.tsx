@@ -160,7 +160,7 @@ export default function LiveDetailsCard({ tags, onSave, dismissKey }: Props) {
                 {complete ? t("liveRoom.details.complete") : t("liveRoom.details.title")}
               </h2>
               {complete ? null : (
-                <span className="rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                <span className="rounded-full bg-black/[0.06] px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-white/10 dark:text-gray-300">
                   {t("liveRoom.details.optional")}
                 </span>
               )}

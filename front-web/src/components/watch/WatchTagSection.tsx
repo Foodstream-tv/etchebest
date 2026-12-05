@@ -217,7 +217,7 @@ export default function WatchTagSection({
                   {live.tags?.slice(0, 3).map((tag) => (
                     <span
                       key={tag.id}
-                      className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
+                      className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
                     >
                       {tag.name}
                     </span>

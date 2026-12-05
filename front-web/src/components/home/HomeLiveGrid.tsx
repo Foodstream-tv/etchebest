@@ -395,7 +395,7 @@ export default function HomeLiveGrid({
 
               <span
                 aria-hidden="true"
-                className="rounded-full bg-black/[0.04] px-2 py-1 text-[11px] text-gray-600 dark:bg-white/[0.05] dark:text-gray-300"
+                className="rounded-full bg-black/[0.04] px-2 py-1 text-xs text-gray-600 dark:bg-white/[0.05] dark:text-gray-300"
               >
                 Top 10
               </span>

@@ -26,14 +26,14 @@ export default function ProfileBadgeCard({
       </h3>
 
       {subtitle ? (
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           {subtitle}
         </p>
       ) : (
         <div className="h-4" aria-hidden="true" />
       )}
 
-      <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
         {meta}
       </p>
     </article>
