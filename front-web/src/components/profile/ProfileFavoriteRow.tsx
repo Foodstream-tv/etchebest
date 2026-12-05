@@ -18,7 +18,7 @@ export default function ProfileFavoriteRow({
           {title}
         </h3>
 
-        <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
+        <p className="truncate text-xs text-gray-500 dark:text-gray-400">
           {meta}
         </p>
       </div>

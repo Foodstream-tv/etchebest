@@ -127,7 +127,7 @@ export default function ShopPage() {
 
       <section
         aria-labelledby="shop-categories-title"
-        className="grid gap-6 md:grid-cols-3"
+        className="grid grid-cols-1 gap-6 md:grid-cols-3"
       >
         <h2 id="shop-categories-title" className="sr-only">
           {t("shop.title")}

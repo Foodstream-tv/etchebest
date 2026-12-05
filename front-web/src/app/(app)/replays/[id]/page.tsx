@@ -449,7 +449,7 @@ export default function ReplayDetailPage() {
             </div>
           </div>
 
-          <div className="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-8">
+          <div className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-8">
             <div>
               <h1 className="font-display text-2xl font-semibold tracking-tight text-gray-950 dark:text-white md:text-3xl">
                 {replay.title}
@@ -671,7 +671,7 @@ export default function ReplayDetailPage() {
                           </a>
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+                      <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
                         {t("recipe.citationLegal")}
                       </p>
                     </div>

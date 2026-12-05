@@ -733,6 +733,7 @@ export const en: Record<keyof typeof fr, string> = {
   "notifications.scheduled.imminentDesc": "\"{title}\" starts in less than 10 minutes. Open the studio and get ready to stream.",
   "notifications.scheduled.overdueTitle": "Your live should have started!",
   "notifications.scheduled.overdueDesc": "The scheduled time for \"{title}\" ({time}) has passed and viewers still see \"Upcoming\". Click here to go live now.",
+  "notifications.scheduled.agenda": "Calendar",
   "notifications.scheduled.hideAria": "Hide scheduled live reminder",
   "notifications.session.bannedTitle": "Account banned",
   "notifications.session.expiredTitle": "Session expired",
@@ -905,6 +906,24 @@ export const en: Record<keyof typeof fr, string> = {
   "signupSteps.next": "Continue",
   "signupSteps.optional": "Add a phone number and a bio (optional)",
   "signupSteps.back": "Back",
+
+  // Strings that were left hard-coded in the components
+  "home.popularCreators.title": "Chefs to discover",
+  "home.popularCreators.subtitle": "Follow creators and never miss their next lives.",
+  "home.popularCreators.more": "Discover more",
+  "home.popularCreators.emptyTitle": "No chefs to discover right now",
+  "home.popularCreators.emptyDesc": "There are no other chef profiles to follow on the platform yet.",
+  "watch.room.statusScheduled": "Scheduled",
+  "watch.room.statusReplay": "Replay / archive",
+  "auth.callback.signingIn": "Signing you in…",
+  "auth.verify.successSubtitle": "Account verified successfully!",
+  "auth.verify.successRedirect": "Your account is now active. Redirecting…",
+  "auth.verify.devFill": "Fill in and verify",
+  "common.liveVideoAria": "Live video stream",
+  "profile.connections.connected": "Connected",
+  "profile.connections.link": "Link",
+  "shop.cart.quantityAria": "Quantity of {name}",
+  "notifications.newActivity": "New activity",
 };
 
 export default en;

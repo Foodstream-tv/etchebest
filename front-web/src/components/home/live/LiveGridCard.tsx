@@ -52,18 +52,18 @@ export default function LiveGridCard({ item }: LiveGridCardProps) {
 
           {item.isLive ? (
             <div
-              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#1a0f05]"
+              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold text-[#1a0f05]"
               style={{ background: ORANGE_GRADIENT_CSS }}
             >
               LIVE
             </div>
           ) : null}
 
-          <div className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white">
+          <div className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2 py-1 text-xs text-white">
             {item.badge}
           </div>
 
-          <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[11px] text-white">
+          <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs text-white">
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{item.viewers ?? 0}</span>
           </div>

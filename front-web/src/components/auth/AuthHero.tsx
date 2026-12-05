@@ -79,7 +79,7 @@ export default function AuthHero() {
       className="absolute bottom-4 left-4 right-4 z-10 flex max-w-md items-center gap-3 rounded-2xl bg-black/55 px-4 py-3 text-[#f5ede0] shadow-lg ring-1 ring-white/10 backdrop-blur-md transition hover:bg-black/65 sm:right-auto"
     >
       <div className="min-w-0">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em]">
           <span
             aria-hidden="true"
             className={`h-1.5 w-1.5 rounded-full ${isLive ? "bg-red-500" : "bg-[#f5ede0]/60"}`}

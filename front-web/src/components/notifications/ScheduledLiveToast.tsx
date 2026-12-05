@@ -158,12 +158,12 @@ export default function ScheduledLiveToast() {
           handleOpenStudio();
         }
       }}
-      className="fixed left-4 top-20 z-[9999] block w-[360px] max-w-[calc(100vw-2rem)] cursor-pointer overflow-hidden rounded-3xl text-white shadow-2xl ring-1 ring-white/15 transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400"
+      className="fixed left-4 top-20 z-[45] block w-[360px] max-w-[calc(100vw-2rem)] cursor-pointer overflow-hidden rounded-3xl text-white shadow-2xl ring-1 ring-white/15 transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400"
       style={{ background }}
     >
-      <div className="flex gap-3 p-4">
+      <div className="flex gap-3 p-3 sm:p-4">
         <div
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 ${
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 max-sm:h-9 max-sm:w-9 ${
             urgency !== "upcoming" ? "animate-pulse" : ""
           }`}
           aria-hidden="true"
@@ -174,7 +174,7 @@ export default function ScheduledLiveToast() {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{title}</p>
 
-          <p className="mt-0.5 text-sm text-white/85">
+          <p className="mt-0.5 line-clamp-3 text-sm text-white/85 sm:line-clamp-none">
             {message}
           </p>
 
@@ -186,10 +186,10 @@ export default function ScheduledLiveToast() {
                 const url = getGoogleCalendarUrl(calendarOptions);
                 window.open(url, "_blank", "noopener,noreferrer");
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
-              <span>Agenda</span>
+              <span>{t("notifications.scheduled.agenda")}</span>
             </button>
             <button
               type="button"
@@ -197,7 +197,7 @@ export default function ScheduledLiveToast() {
                 e.stopPropagation();
                 downloadIcsFile(calendarOptions);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <Download className="h-3.5 w-3.5" />
               <span>.ics</span>
@@ -209,7 +209,7 @@ export default function ScheduledLiveToast() {
           type="button"
           onClick={dismiss}
           aria-label={t("notifications.scheduled.hideAria")}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/70 transition hover:bg-white/15 hover:text-white"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/70 sm:h-8 sm:w-8 transition hover:bg-white/15 hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

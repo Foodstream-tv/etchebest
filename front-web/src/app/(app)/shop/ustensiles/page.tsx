@@ -118,7 +118,7 @@ export default function UstensilesPage() {
 
       <section
         aria-labelledby="products-title"
-        className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4"
       >
         <h2 id="products-title" className="sr-only">
           {t("shop.utensils.title")}

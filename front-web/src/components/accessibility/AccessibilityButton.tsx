@@ -263,7 +263,7 @@ export default function AccessibilityButton({ variant = "nav" }: Props) {
                     <div
                       role="radiogroup"
                       aria-labelledby="a11y-cb-title"
-                      className="mt-3 grid gap-2"
+                      className="mt-3 grid grid-cols-1 gap-2"
                     >
                       {COLOR_BLIND_MODES.map((mode) => {
                         const selected = settings.colorBlind === mode;

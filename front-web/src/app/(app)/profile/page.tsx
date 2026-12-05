@@ -287,7 +287,7 @@ export default function ProfilePage() {
           {t("nav.myProfile")}
         </h1>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
           <aside aria-label={t("profile.infoAria")}>
             <ProfileCard>
               <div className="flex flex-col items-center text-center">
@@ -511,7 +511,7 @@ export default function ProfilePage() {
                 </div>
               ) : null}
 
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div>
                   <label
                     htmlFor="edit-username"
@@ -569,7 +569,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div>
                   <label
                     htmlFor="edit-password"

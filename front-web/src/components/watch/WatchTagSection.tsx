@@ -79,8 +79,15 @@ export default function WatchTagSection({
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
 
-    scrollRef.current.scrollBy({
-      left: direction === "left" ? -900 : 900,
+    // One step is a whole number of cards (the cards snap into place): a fixed distance would stop between two.
+    const row = scrollRef.current;
+    const card = row.firstElementChild as HTMLElement | null;
+    if (!card) return;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const step = card.offsetWidth + gap;
+    const cardsPerStep = Math.max(1, Math.floor(row.clientWidth / step));
+    row.scrollBy({
+      left: (direction === "left" ? -1 : 1) * cardsPerStep * step,
       behavior: "smooth",
     });
   };
@@ -133,7 +140,7 @@ export default function WatchTagSection({
 
       <div
         ref={scrollRef}
-        className="flex gap-6 overflow-x-auto pb-2 scrollbar-hide"
+        className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 scrollbar-hide"
       >
         {displayedLives.map((live) => {
           const rid = encodeURIComponent(live.room_id || String(live.id));
@@ -143,7 +150,7 @@ export default function WatchTagSection({
           return (
             <article
               key={live.id}
-              className="group min-w-[430px] max-w-[430px] overflow-hidden rounded-[30px] border border-black/8 bg-white/72 shadow-[0_16px_40px_rgba(0,0,0,0.05)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_50px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#1f1712]/60 dark:hover:shadow-[0_22px_50px_rgba(0,0,0,0.45)]"
+              className="group w-[min(430px,85%)] shrink-0 snap-start overflow-hidden rounded-[30px] border border-black/8 bg-white/72 shadow-[0_16px_40px_rgba(0,0,0,0.05)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_50px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#1f1712]/60 dark:hover:shadow-[0_22px_50px_rgba(0,0,0,0.45)]"
             >
               <div className="relative h-56 overflow-hidden bg-black">
                 {live.thumbnail_url ? (
@@ -210,7 +217,7 @@ export default function WatchTagSection({
                   {live.tags?.slice(0, 3).map((tag) => (
                     <span
                       key={tag.id}
-                      className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
+                      className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
                     >
                       {tag.name}
                     </span>
@@ -321,7 +328,7 @@ export default function WatchTagSection({
                     type="button"
                     onClick={() => void handleDelete(live)}
                     disabled={deletingId === live.id}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold max-md:min-h-11 text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     {t("watch.deleteLive")}

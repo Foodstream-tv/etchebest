@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useI18n } from "@/i18n/LanguageContext";
 
 type ProfileConnectedRowProps = Readonly<{
   label: string;
@@ -11,6 +12,7 @@ export default function ProfileConnectedRow({
   connected,
   onToggle,
 }: ProfileConnectedRowProps) {
+  const { t } = useI18n();
   const id = useId();
 
   return (
@@ -33,7 +35,7 @@ export default function ProfileConnectedRow({
             : "bg-orange-50 text-orange-700 ring-1 ring-orange-200 hover:bg-orange-100 dark:bg-orange-500/10 dark:text-orange-200 dark:ring-orange-500/30 dark:hover:bg-orange-500/15"
         }`}
       >
-        {connected ? "Connecté" : "Lier"}
+        {connected ? t("profile.connections.connected") : t("profile.connections.link")}
       </button>
     </div>
   );

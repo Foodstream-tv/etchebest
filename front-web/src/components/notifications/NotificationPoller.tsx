@@ -7,6 +7,7 @@ import { getMyActivities } from "@/lib/activity";
 import { useNotifications } from "@/components/notifications/NotificationProvider";
 import { useAuth } from "@/lib/useAuth";
 import { usePolling } from "@/lib/usePolling";
+import { useI18n } from "@/i18n/LanguageContext";
 
 type Activity = {
   id: string;
@@ -33,6 +34,7 @@ function getReadActivityIds(storageKey: string): string[] {
 }
 
 export default function NotificationPoller() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const { ready, user, token } = useAuth();
   const { pushNotification } = useNotifications();
@@ -42,6 +44,12 @@ export default function NotificationPoller() {
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
+
+  // Same for the translator: switching the language must not trigger a request (and a second notification).
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const userId = user?.id;
   const enabled = Boolean(ready && userId && token);
@@ -67,7 +75,7 @@ export default function NotificationPoller() {
       if (pathnameRef.current !== "/profile" && unreadActivities.length > 0) {
         unreadActivities.forEach((activity) => {
           pushNotification({
-            title: "Nouvelle activité",
+            title: tRef.current("notifications.newActivity"),
             message: activity.text,
             href: "/profile",
           });

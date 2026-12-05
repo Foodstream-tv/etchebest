@@ -69,7 +69,7 @@ export default function StudioPreviewCard({
             </div>
           )}
 
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-1 text-[11px] font-bold text-[#1a0f05] shadow-sm">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-bold text-[#1a0f05] shadow-sm">
             <span
               className="inline-block h-2 w-2 animate-pulse rounded-full bg-white"
               aria-hidden="true"
@@ -84,7 +84,7 @@ export default function StudioPreviewCard({
               {previewTags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700 ring-1 ring-orange-100 dark:bg-white/5 dark:text-white/80 dark:ring-white/10"
+                  className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 ring-1 ring-orange-100 dark:bg-white/5 dark:text-white/80 dark:ring-white/10"
                 >
                   {tag}
                 </span>

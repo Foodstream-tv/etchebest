@@ -11,7 +11,7 @@ export default function ProfileProgressRow({
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-[11px] text-gray-600 dark:text-gray-300">
+      <div className="mb-1 flex items-center justify-between text-xs text-gray-600 dark:text-gray-300">
         <span className="font-semibold text-gray-800 dark:text-gray-200">
           {label}
         </span>
