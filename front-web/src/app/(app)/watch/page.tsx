@@ -158,7 +158,7 @@ export default function WatchListPage() {
                 </div>
 
                 <div
-                  className="flex overflow-hidden rounded-2xl border border-black/15 bg-white shadow-sm dark:border-[#f5ede0]/25 dark:bg-[#f5ede0]/[0.10] dark:shadow-none"
+                  className="flex w-full overflow-hidden rounded-2xl border border-black/15 bg-white shadow-sm lg:w-auto dark:border-[#f5ede0]/25 dark:bg-[#f5ede0]/[0.10] dark:shadow-none"
                   aria-label={t("watch.filterStatusAria")}
                 >
                   {tabs.map((item, index) => {
@@ -174,7 +174,7 @@ export default function WatchListPage() {
                         }}
                         aria-pressed={active}
                         className={[
-                          "inline-flex items-center gap-2 px-3 py-2 text-xs font-bold transition",
+                          "inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-2 py-2 text-xs font-bold transition sm:flex-none sm:px-3 lg:min-h-0",
                           index !== 0
                             ? "border-l border-black/8 dark:border-white/10"
                             : "",
@@ -186,7 +186,7 @@ export default function WatchListPage() {
                           active ? { background: ORANGE_GRADIENT_CSS } : undefined
                         }
                       >
-                        <span aria-hidden="true">{item.icon}</span>
+                        <span aria-hidden="true" className="hidden sm:inline">{item.icon}</span>
                         {item.label}
                       </button>
                     );
