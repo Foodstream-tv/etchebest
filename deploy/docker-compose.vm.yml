@@ -79,6 +79,7 @@ services:
       APP_URL: ${APP_URL:-https://foodstream.live}
       ALLOWED_REDIRECT_ORIGINS: ${ALLOWED_REDIRECT_ORIGINS:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1} # nginx runs on the host network: the backend sees it as loopback
 
 
   frontend:

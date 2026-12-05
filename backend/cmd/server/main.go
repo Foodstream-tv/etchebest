@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/Foodstream-io/etchebest/internal/db"
 	"github.com/Foodstream-io/etchebest/internal/hls"
+	"github.com/Foodstream-io/etchebest/internal/httpx"
 	"github.com/Foodstream-io/etchebest/internal/middleware"
 	"github.com/Foodstream-io/etchebest/internal/modules/account"
 	"github.com/Foodstream-io/etchebest/internal/modules/activity"
@@ -55,8 +56,10 @@ func main() {
 	// Same as gin.Default() but the access log never contains query strings (the WebSocket token).
 	r := gin.New()
 	r.Use(middleware.AccessLogger(), gin.Recovery())
-	if err := r.SetTrustedProxies(nil); err != nil {
-		log.Fatal(err)
+	// The address a limit counts is the client's: only a proxy named here (nginx in front of the server) is believed
+	// about it; with none named, the connection's own address is used and no header can change it.
+	if err := r.SetTrustedProxies(httpx.TrustedProxies(os.Getenv("TRUSTED_PROXIES"))); err != nil {
+		log.Fatalf("TRUSTED_PROXIES: %v", err)
 	}
 
 	port := os.Getenv("BACKEND_PORT")

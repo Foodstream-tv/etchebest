@@ -74,22 +74,23 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	admin.Use(audit.Middleware(db), middleware.RequireRole(user.ADMIN))
 	admin.GET("/audit-logs", audit.List(db))
 
-	// Authentication
-	r.POST("/api/register", auth.Register(db))
-	r.POST("/api/verify", auth.VerifyCode(db, bJwtToken))
-	r.POST("/api/auth/verify", auth.VerifyCode(db, bJwtToken))
-	r.POST("/api/resend-code", auth.ResendVerificationCode(db))
-	r.POST("/api/auth/resend-code", auth.ResendVerificationCode(db))
-	r.POST("/api/login", auth.Login(db, bJwtToken))
-	r.POST("/api/forgot-password", auth.ForgotPassword(db))
-	r.POST("/api/auth/forgot-password", auth.ForgotPassword(db))
-	r.POST("/api/reset-password", auth.ResetPassword(db))
-	r.POST("/api/auth/reset-password", auth.ResetPassword(db))
+	// Authentication: every route that can be tried over and over is rate limited (see ratelimits.go).
+	limits := newAuthRateLimits()
+	r.POST("/api/register", limits.register, auth.Register(db))
+	r.POST("/api/verify", limits.verify, auth.VerifyCode(db, bJwtToken))
+	r.POST("/api/auth/verify", limits.verify, auth.VerifyCode(db, bJwtToken))
+	r.POST("/api/resend-code", limits.resend, auth.ResendVerificationCode(db))
+	r.POST("/api/auth/resend-code", limits.resend, auth.ResendVerificationCode(db))
+	r.POST("/api/login", limits.login, auth.Login(db, bJwtToken))
+	r.POST("/api/forgot-password", limits.forgot, auth.ForgotPassword(db))
+	r.POST("/api/auth/forgot-password", limits.forgot, auth.ForgotPassword(db))
+	r.POST("/api/reset-password", limits.reset, auth.ResetPassword(db))
+	r.POST("/api/auth/reset-password", limits.reset, auth.ResetPassword(db))
 
 	// OAuth endpoints (public access)
 	r.GET("/api/auth/google", auth.GoogleStartAuth(googleClientID, googleRedirectURI))
-	r.GET("/api/auth/google/callback", auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
-	r.POST("/api/auth/google/callback", auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
+	r.GET("/api/auth/google/callback", limits.google, auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
+	r.POST("/api/auth/google/callback", limits.google, auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
 	r.POST("/api/auth/logout", auth.Logout())
 	r.GET("/api/auth/logout", auth.Logout())
 
@@ -99,7 +100,7 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	// }
 
 	// OAuth Mobile endpoints (public access)
-	r.POST("/api/auth/google/mobile", auth.GoogleMobileCallback(db, bJwtToken))
+	r.POST("/api/auth/google/mobile", limits.google, auth.GoogleMobileCallback(db, bJwtToken))
 	// r.POST("/api/auth/facebook/mobile", auth.FacebookMobileCallback(db, bJwtToken))
 
 	// User
