@@ -172,14 +172,14 @@ function VerifyContent() {
       <AuthCard
         label={t("auth.verify.label")}
         title={t("auth.verify.title")}
-        subtitle="Compte vérifié avec succès !"
+        subtitle={t("auth.verify.successSubtitle")}
       >
         <div className="flex flex-col items-center justify-center py-6 text-center space-y-4">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 text-green-500 ring-8 ring-green-500/10">
             <CheckCircle2 className="h-10 w-10 animate-bounce" />
           </div>
           <p className="text-sm text-gray-300">
-            Votre compte est désormais activé. Redirection en cours…
+            {t("auth.verify.successRedirect")}
           </p>
         </div>
       </AuthCard>
@@ -244,7 +244,7 @@ function VerifyContent() {
               }}
               className="font-semibold underline hover:text-amber-200 ml-2 cursor-pointer"
             >
-              Remplir & Valider
+              {t("auth.verify.devFill")}
             </button>
           </div>
         )}

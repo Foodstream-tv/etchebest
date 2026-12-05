@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useI18n } from "@/i18n/LanguageContext";
 
 export function VideoTile({
   stream,
@@ -11,6 +12,7 @@ export function VideoTile({
   muted?: boolean;
   label?: string;
 }>) {
+  const { t } = useI18n();
   const ref = useRef<HTMLVideoElement | null>(null);
   const labelId = useId();
 
@@ -28,7 +30,7 @@ export function VideoTile({
         playsInline
         muted={muted}
         aria-labelledby={label ? labelId : undefined}
-        aria-label={!label ? "Flux vidéo en direct" : undefined}
+        aria-label={!label ? t("common.liveVideoAria") : undefined}
         className="w-full"
       />
 

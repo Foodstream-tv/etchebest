@@ -568,29 +568,29 @@ export default function WatchRoomPage() {
               className="inline-flex items-center gap-2 rounded-2xl border border-black/8 bg-white/72 px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-[0_16px_40px_rgba(0,0,0,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg active:translate-y-0 active:scale-[0.98] dark:border-white/10 dark:bg-[#1f1712]/60 dark:text-white"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Retour
+              {t("watch.room.back")}
             </Link>
 
             {liveInfo?.status === "live" ? (
               <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-bold text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
                 <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-                <span>En direct</span>
+                <span>{t("watch.room.statusLive")}</span>
               </div>
             ) : isScheduled ? (
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-bold text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300">
                 <CalendarDays className="h-4 w-4 text-blue-500" />
-                <span>Planifié</span>
+                <span>{t("watch.room.statusScheduled")}</span>
               </div>
             ) : (
               <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-bold text-orange-700 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300">
                 <span className="inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />
-                <span>Replay / archive</span>
+                <span>{t("watch.room.statusReplay")}</span>
               </div>
             )}
 
             {viewers !== null && (
               <div className="text-sm text-gray-500 dark:text-gray-400">
-                {viewers} spectateurs
+                {t("watch.room.viewersCount", { count: viewers, plural: viewers === 1 ? "" : "s" })}
               </div>
             )}
           </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/useAuth";
 import { SESSION_TOKEN } from "@/lib/session";
+import { useI18n } from "@/i18n/LanguageContext";
 
 type MeResponse = {
   id: string;
@@ -16,6 +17,7 @@ type MeResponse = {
 };
 
 export default function AuthCallbackPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const { setAuth } = useAuth();
@@ -75,7 +77,7 @@ export default function AuthCallbackPage() {
           aria-live="polite"
           className="text-sm text-gray-600 dark:text-gray-300"
         >
-          Connexion en cours…
+          {t("auth.callback.signingIn")}
         </p>
       </div>
     </main>

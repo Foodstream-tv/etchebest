@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
+import { useI18n } from "@/i18n/LanguageContext";
 
 export default function HomePopularCreators() {
+  const { t } = useI18n();
   return (
     <section
       aria-labelledby="popular-creators-title"
@@ -15,11 +17,11 @@ export default function HomePopularCreators() {
             id="popular-creators-title"
             className="font-display text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50"
           >
-            Chefs à découvrir
+            {t("home.popularCreators.title")}
           </h2>
 
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Suis des créateurs et ne rate plus leurs prochains lives.
+            {t("home.popularCreators.subtitle")}
           </p>
         </div>
 
@@ -27,7 +29,7 @@ export default function HomePopularCreators() {
           href="/watch"
           className="hidden items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-500 sm:inline-flex"
         >
-          Découvrir plus
+          {t("home.popularCreators.more")}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -37,10 +39,10 @@ export default function HomePopularCreators() {
           <Users className="h-7 w-7" />
         </div>
         <h3 className="text-sm font-bold text-gray-950 dark:text-white">
-          Aucun chef à découvrir actuellement
+          {t("home.popularCreators.emptyTitle")}
         </h3>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm">
-          Il n&apos;y a pas encore d&apos;autres profils de chefs disponibles à suivre sur la plateforme.
+          {t("home.popularCreators.emptyDesc")}
         </p>
       </div>
     </section>

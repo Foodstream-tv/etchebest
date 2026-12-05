@@ -731,6 +731,7 @@ export const fr = {
   "notifications.scheduled.imminentDesc": "« {title} » démarre dans moins de 10 minutes. Ouvre le studio et prépare-toi à lancer le live.",
   "notifications.scheduled.overdueTitle": "Ton live devrait avoir commencé !",
   "notifications.scheduled.overdueDesc": "L'heure de « {title} » ({time}) est dépassée et tes spectateurs voient toujours « À venir ». Clique ici pour le lancer maintenant.",
+  "notifications.scheduled.agenda": "Agenda",
   "notifications.scheduled.hideAria": "Masquer le rappel de live planifié",
   "notifications.session.bannedTitle": "Compte banni",
   "notifications.session.expiredTitle": "Session terminée",
@@ -903,6 +904,27 @@ export const fr = {
   "signupSteps.next": "Continuer",
   "signupSteps.optional": "Ajouter un téléphone et une bio (facultatif)",
   "signupSteps.back": "Retour",
+
+  // Strings that were left hard-coded in the components
+  "home.popularCreators.title": "Chefs à découvrir",
+  "home.popularCreators.subtitle": "Suis des créateurs et ne rate plus leurs prochains lives.",
+  "home.popularCreators.more": "Découvrir plus",
+  "home.popularCreators.emptyTitle": "Aucun chef à découvrir actuellement",
+  "home.popularCreators.emptyDesc": "Il n'y a pas encore d'autres profils de chefs disponibles à suivre sur la plateforme.",
+  "watch.room.back": "Retour",
+  "watch.room.statusLive": "En direct",
+  "watch.room.statusScheduled": "Planifié",
+  "watch.room.statusReplay": "Replay / archive",
+  "watch.room.viewersCount": "{count} spectateur{plural}",
+  "auth.callback.signingIn": "Connexion en cours…",
+  "auth.verify.successSubtitle": "Compte vérifié avec succès !",
+  "auth.verify.successRedirect": "Votre compte est désormais activé. Redirection en cours…",
+  "auth.verify.devFill": "Remplir & Valider",
+  "common.liveVideoAria": "Flux vidéo en direct",
+  "profile.connections.connected": "Connecté",
+  "profile.connections.link": "Lier",
+  "shop.cart.quantityAria": "Quantité de {name}",
+  "notifications.newActivity": "Nouvelle activité",
 };
 
 export default fr;

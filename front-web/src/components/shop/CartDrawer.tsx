@@ -129,7 +129,7 @@ export default function CartDrawer() {
                       <div className="mt-3 flex items-center justify-between">
                         <div
                           className="flex items-center gap-2"
-                          aria-label={`Quantité de ${item.name}`}
+                          aria-label={t("shop.cart.quantityAria", { name: item.name })}
                         >
                           <button
                             type="button"

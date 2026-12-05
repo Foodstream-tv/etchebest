@@ -7,6 +7,7 @@ import { getMyActivities } from "@/lib/activity";
 import { useNotifications } from "@/components/notifications/NotificationProvider";
 import { useAuth } from "@/lib/useAuth";
 import { usePolling } from "@/lib/usePolling";
+import { useI18n } from "@/i18n/LanguageContext";
 
 type Activity = {
   id: string;
@@ -33,6 +34,7 @@ function getReadActivityIds(storageKey: string): string[] {
 }
 
 export default function NotificationPoller() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const { ready, user, token } = useAuth();
   const { pushNotification } = useNotifications();
@@ -67,7 +69,7 @@ export default function NotificationPoller() {
       if (pathnameRef.current !== "/profile" && unreadActivities.length > 0) {
         unreadActivities.forEach((activity) => {
           pushNotification({
-            title: "Nouvelle activité",
+            title: t("notifications.newActivity"),
             message: activity.text,
             href: "/profile",
           });
@@ -81,7 +83,7 @@ export default function NotificationPoller() {
     } catch {
       // Échec silencieux pour éviter de gêner l'utilisateur.
     }
-  }, [enabled, userId, token, pushNotification]);
+  }, [enabled, userId, token, pushNotification, t]);
 
   useEffect(() => {
     void checkActivities();
