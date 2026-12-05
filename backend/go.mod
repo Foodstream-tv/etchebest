@@ -4,12 +4,12 @@ go 1.26.0
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.12.3
-	github.com/pion/ice/v4 v4.4.9
+	github.com/pion/ice/v4 v4.4.10
 	github.com/pion/webrtc/v4 v4.2.29
 	github.com/swaggo/files v1.0.1
 	github.com/swaggo/gin-swagger v1.6.1
