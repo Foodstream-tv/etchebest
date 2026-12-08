@@ -99,7 +99,11 @@ func TestALiveWhoseHostDoesNotComeBackIsEndedAfterTheGrace(t *testing.T) {
 	if peekLiveRoom(hostGoneRoom) != room || liveStatusOf(t, db, hostGoneRoom).Status != statusLive {
 		t.Fatal("the live must go on during the grace: the host may come back")
 	}
-	waitUntil(t, "the live is ended", func() bool { return peekLiveRoom(hostGoneRoom) == nil })
+	// The room leaves memory first (detachRoom), then finishRoom writes the end to the database and only
+	// then clears the closing mark: wait for that last step before reading the database.
+	waitUntil(t, "the live is ended", func() bool {
+		return peekLiveRoom(hostGoneRoom) == nil && !isClosing(hostGoneRoom)
+	})
 	if got := liveStatusOf(t, db, hostGoneRoom); got.Status != statusEnded || got.EndedAt == nil {
 		t.Errorf("live = %s (ended_at %v), want ended with an end time", got.Status, got.EndedAt)
 	}
