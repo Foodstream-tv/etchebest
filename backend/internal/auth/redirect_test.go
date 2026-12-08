@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestSafeRedirect(t *testing.T) {
 	t.Setenv("ALLOWED_REDIRECT_ORIGINS", "https://foodstream.live, http://localhost:3002")
@@ -33,6 +36,24 @@ func TestSafeRedirect(t *testing.T) {
 		if got := safeRedirect(raw); got != "" {
 			t.Errorf("safeRedirect(%q) = %q, want it refused", raw, got)
 		}
+	}
+}
+
+func TestWithParamsAddsToTheQueryOfThePage(t *testing.T) {
+	params := url.Values{"error": {"rate_limited"}}
+	for _, tc := range []struct{ target, want string }{
+		{"https://app.example/auth/callback", "https://app.example/auth/callback?error=rate_limited"},
+		{"https://app.example/auth/callback?from=signup", "https://app.example/auth/callback?error=rate_limited&from=signup"},
+		{"https://app.example/auth/callback?error=old", "https://app.example/auth/callback?error=rate_limited"},
+		{"https://app.example/auth/callback#top", "https://app.example/auth/callback?error=rate_limited#top"},
+		{"https://app.example", "https://app.example?error=rate_limited"},
+	} {
+		if got := withParams(tc.target, params); got != tc.want {
+			t.Errorf("withParams(%q) = %q, want %q", tc.target, got, tc.want)
+		}
+	}
+	if got := withParams("https://app.example/cb", url.Values{"error": {"a&b=c"}}); got != "https://app.example/cb?error=a%26b%3Dc" {
+		t.Errorf("a value is escaped: got %q", got)
 	}
 }
 

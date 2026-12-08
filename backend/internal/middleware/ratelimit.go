@@ -98,17 +98,43 @@ type RateRule struct {
 // of one middleware share their counters wherever it is mounted, so a route reachable by two paths is limited
 // once, not twice.
 func RateLimit(rules ...RateRule) gin.HandlerFunc {
+	return NewRateLimiter(rules...).Handler()
+}
+
+// RateLimiter holds the counters of a set of rules. Every handler it gives shares them, so routes that answer a
+// refusal differently (JSON for an app, a redirect for a browser) still count their attempts together.
+type RateLimiter struct {
+	rules    []RateRule
+	limiters []*Limiter
+}
+
+func NewRateLimiter(rules ...RateRule) *RateLimiter {
 	limiters := make([]*Limiter, len(rules))
 	for i, r := range rules {
 		limiters[i] = NewLimiter(r.Limit, r.Window)
 	}
+	return &RateLimiter{rules: rules, limiters: limiters}
+}
+
+// Refusal answers a refused request in place of the JSON 429, given the wait in whole seconds (at least 1). It
+// returns false, having written nothing, when it has no better answer: the JSON 429 is sent then.
+type Refusal func(c *gin.Context, retryAfterSec int) bool
+
+// Handler refuses with the JSON 429.
+func (l *RateLimiter) Handler() gin.HandlerFunc {
+	return l.HandlerWithRefusal(nil)
+}
+
+// HandlerWithRefusal lets refuse answer the refused requests (a page a browser lands on can send it back somewhere
+// useful rather than show JSON). Whatever refuse does, a refused request never reaches the handler.
+func (l *RateLimiter) HandlerWithRefusal(refuse Refusal) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		for i, rule := range rules {
+		for i, rule := range l.rules {
 			key := rule.Key(c)
 			if key == "" {
 				continue
 			}
-			if ok, retry := limiters[i].Allow(key); !ok {
+			if ok, retry := l.limiters[i].Allow(key); !ok {
 				seconds := int(math.Ceil(retry.Seconds()))
 				if seconds < 1 {
 					seconds = 1
@@ -116,11 +142,14 @@ func RateLimit(rules ...RateRule) gin.HandlerFunc {
 				// The rule and the route only: no address, no account (nothing personal in the logs).
 				log.Printf("[RATELIMIT] %s %s refused by rule %s, retry in %ds", c.Request.Method, c.FullPath(), rule.Name, seconds)
 				c.Header("Retry-After", fmt.Sprint(seconds))
-				c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
-					"error":         "too many requests, try again later",
-					"code":          "RATE_LIMITED",
-					"retryAfterSec": seconds,
-				})
+				if refuse == nil || !refuse(c, seconds) {
+					c.JSON(http.StatusTooManyRequests, gin.H{
+						"error":         "too many requests, try again later",
+						"code":          "RATE_LIMITED",
+						"retryAfterSec": seconds,
+					})
+				}
+				c.Abort()
 				return
 			}
 		}

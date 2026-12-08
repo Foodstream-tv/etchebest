@@ -58,3 +58,18 @@ func safeRedirect(raw string) string {
 func AllowedOrigins() []string {
 	return allowedRedirectOrigins()
 }
+
+// withParams returns target with params set in its query (replacing any of the same name), its path and fragment
+// kept. target is one safeRedirect accepted, so it parses and its origin is left as it is.
+func withParams(target string, params url.Values) string {
+	u, err := url.Parse(target)
+	if err != nil {
+		return target
+	}
+	q := u.Query()
+	for key, values := range params {
+		q[key] = values
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
+}

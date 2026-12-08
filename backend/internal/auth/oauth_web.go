@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/Foodstream-io/etchebest/internal/modules/user"
@@ -295,6 +296,24 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 			c.JSON(http.StatusOK, gin.H{"token": token, "userId": existingUser.ID})
 		}
 	}
+}
+
+// GoogleCallbackRateLimited answers a Google callback refused by the rate limit the way the callback answers its
+// own failures: it sends the browser back to the page the sign-in started from, with error=rate_limited and the
+// wait in retryAfterSec, rather than leave it on a JSON page. That page is the one of the oauth_redirect cookie,
+// only if it passes safeRedirect, as in the callback. Without one, it returns false having written nothing (the
+// callback answers JSON then too).
+func GoogleCallbackRateLimited(c *gin.Context, retryAfterSec int) bool {
+	target, _ := c.Cookie("oauth_redirect")
+	target = safeRedirect(target)
+	if target == "" {
+		return false
+	}
+	c.Redirect(http.StatusTemporaryRedirect, withParams(target, url.Values{
+		"error":         {"rate_limited"},
+		"retryAfterSec": {strconv.Itoa(retryAfterSec)},
+	}))
+	return true
 }
 
 // Helper functions
