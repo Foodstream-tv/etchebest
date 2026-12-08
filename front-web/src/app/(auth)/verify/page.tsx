@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import AuthCard from "@/components/auth/AuthCard";
 import { apiFetch, ApiError } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 import { useAuth } from "@/lib/useAuth";
 import { useI18n } from "@/i18n";
 
@@ -109,9 +110,10 @@ function VerifyContent() {
       if (err instanceof ApiError) {
         const message = String(err.body?.error ?? "");
         setError(
-          message.includes("already verified")
-            ? t("auth.verify.alreadyVerified")
-            : message || t("auth.verify.errorInvalidCode"),
+          rateLimitedMessage(err, t) ??
+            (message.includes("already verified")
+              ? t("auth.verify.alreadyVerified")
+              : message || t("auth.verify.errorInvalidCode")),
         );
       } else {
         setError(t("auth.verify.errorGeneric"));
@@ -146,7 +148,7 @@ function VerifyContent() {
       setCountdown(60);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body?.error || t("auth.verify.errorGeneric"));
+        setError(rateLimitedMessage(err, t) ?? (err.body?.error || t("auth.verify.errorGeneric")));
       } else {
         setError(t("auth.verify.errorGeneric"));
       }

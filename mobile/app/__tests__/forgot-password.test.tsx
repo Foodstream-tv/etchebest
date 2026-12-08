@@ -86,6 +86,17 @@ describe('ForgotPasswordScreen', () => {
         await waitFor(() => expect(getByText('Envoi impossible.')).toBeTruthy());
     });
 
+    it('tells the user to wait when the server limits the attempts (429)', async () => {
+        mockedForgot.mockRejectedValueOnce(new ApiError('too many requests', 429, { error: 'too many requests, try again later', code: 'RATE_LIMITED', retryAfterSec: 900 }));
+        const { getByText, getByPlaceholderText, queryByText } = render(<ForgotPasswordScreen />);
+
+        fireEvent.changeText(getByPlaceholderText('Adresse e-mail'), 'test@example.com');
+        fireEvent.press(getByText('Envoyer le lien'));
+
+        await waitFor(() => expect(getByText('Trop de tentatives. Réessayez dans 15 minutes.')).toBeTruthy());
+        expect(queryByText('Envoi impossible.')).toBeNull();
+    });
+
     it('shows a generic error on network failures', async () => {
         mockedForgot.mockRejectedValueOnce(new Error('Erreur réseau'));
         const { getByText, getByPlaceholderText } = render(<ForgotPasswordScreen />);

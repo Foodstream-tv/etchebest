@@ -274,6 +274,18 @@ describe('LoginScreen', () => {
         await waitFor(() => expect(utils.getByText('Adresse e-mail ou mot de passe incorrect.')).toBeTruthy());
     });
 
+    it('tells the user to wait when the server limits the attempts (429)', async () => {
+        mockedApi.login.mockRejectedValueOnce(
+            new ApiError('too many requests', 429, { error: 'too many requests, try again later', code: 'RATE_LIMITED', retryAfterSec: 600 })
+        );
+
+        const utils = render(<LoginScreen />);
+        fillAndSubmit(utils, 'test@example.com', 'Password123!');
+
+        await waitFor(() => expect(utils.getByText('Trop de tentatives. Réessayez dans 10 minutes.')).toBeTruthy());
+        expect(utils.queryByText('Une erreur est survenue lors de la connexion.')).toBeNull();
+    });
+
     it('shows a generic error for server and network failures', async () => {
         mockedApi.login.mockRejectedValueOnce(new ApiError('boom', 500, { error: 'boom' }));
         const utils = render(<LoginScreen />);

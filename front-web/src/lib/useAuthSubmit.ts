@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/i18n";
 import { apiFetch } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 
 export function useAuthSubmit<TResponse = unknown>() {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +23,7 @@ export function useAuthSubmit<TResponse = unknown>() {
 
       return (res && typeof res === "object" && "data" in res ? res.data : res) as TResponse;
     } catch (err) {
-      setError((err instanceof Error && err.message) || "Une erreur est survenue");
+      setError(rateLimitedMessage(err, t) ?? ((err instanceof Error && err.message) || "Une erreur est survenue"));
       throw err;
     } finally {
       setLoading(false);

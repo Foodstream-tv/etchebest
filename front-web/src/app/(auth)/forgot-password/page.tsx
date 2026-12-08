@@ -7,6 +7,7 @@ import AuthCard from "@/components/auth/AuthCard";
 import TextField from "@/components/auth/TextField";
 import { useI18n } from "@/i18n";
 import { apiFetch, ApiError } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 
 type ForgotResponse = {
   message?: string;
@@ -39,7 +40,7 @@ export default function ForgotPasswordPage() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body?.error || t("auth.forgot.errorFailed"));
+        setError(rateLimitedMessage(err, t) ?? (err.body?.error || t("auth.forgot.errorFailed")));
       } else {
         setError(err instanceof Error ? err.message : t("auth.forgot.errorGeneric"));
       }
