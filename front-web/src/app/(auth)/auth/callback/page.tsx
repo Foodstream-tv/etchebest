@@ -26,6 +26,8 @@ export default function AuthCallbackPage() {
   // The API already stored the session in its httpOnly cookie: only a success flag comes back.
   const success = params.get("success");
   const error = params.get("error");
+  // The wait the API asks for when its rate limit refused the sign-in, passed on to the sign-in page's message.
+  const retryAfterSec = params.get("retryAfterSec");
 
   useEffect(() => {
     // Saving the session updates this component's local auth state. Handle the
@@ -36,7 +38,9 @@ export default function AuthCallbackPage() {
 
     async function run() {
       if (error) {
-        router.replace(`/signin?error=${encodeURIComponent(error)}`);
+        const query = new URLSearchParams({ error });
+        if (retryAfterSec) query.set("retryAfterSec", retryAfterSec);
+        router.replace(`/signin?${query.toString()}`);
         return;
       }
 
@@ -64,7 +68,7 @@ export default function AuthCallbackPage() {
     }
 
     void run();
-  }, [error, router, setAuth, success]);
+  }, [error, retryAfterSec, router, setAuth, success]);
 
   return (
     <main

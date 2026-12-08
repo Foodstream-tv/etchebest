@@ -608,6 +608,7 @@ export const fr = {
   "auth.signup.signinLink": "Connectez-vous",
   "auth.verify.label": "Vérification",
   "auth.rateLimited": "Trop de tentatives. Réessayez dans {count} minute{plural}.",
+  "auth.rateLimitedGeneric": "Trop de tentatives. Patientez quelques instants avant de réessayer.",
   "auth.verify.title": "Confirmez votre compte",
   "auth.verify.subtitle": "Entrez le code à 6 chiffres envoyé à {target}.",
   "auth.verify.codeLabel": "Code de vérification",

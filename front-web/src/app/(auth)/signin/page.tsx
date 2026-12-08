@@ -7,7 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { useAuthSubmit } from "@/lib/useAuthSubmit";
 import { apiFetch, ApiError } from "@/lib/api";
-import { rateLimitedMessage } from "@/lib/rateLimit";
+import {
+  RATE_LIMITED_CALLBACK_ERROR,
+  rateLimitedCallbackMessage,
+  rateLimitedMessage,
+} from "@/lib/rateLimit";
 import { BANNED_ERROR, formatBanMessage, SESSION_TOKEN } from "@/lib/session";
 import { trackEvent } from "@/lib/analytics";
 import { useI18n } from "@/i18n";
@@ -42,6 +46,11 @@ export default function SignInPage() {
   const callbackError = params.get("error");
   const resetSuccess = params.get("reset") === "success";
   const { t, locale } = useI18n();
+  // A Google sign-in refused by the API's rate limit says how long to wait; any other failure is reported as one.
+  const callbackErrorMessage =
+    callbackError === RATE_LIMITED_CALLBACK_ERROR
+      ? rateLimitedCallbackMessage(params.get("retryAfterSec"), t)
+      : t("auth.signin.externalAuthError");
 
   const { setAuth } = useAuth();
   const { submit, loading, error, setError } = useAuthSubmit<LoginResponse>();
@@ -224,7 +233,7 @@ export default function SignInPage() {
               role="alert"
               className="text-sm font-medium text-red-500"
             >
-              {error || t("auth.signin.externalAuthError")}
+              {error || callbackErrorMessage}
             </p>
             {unverifiedInfo ? (
               <p className="text-xs">
