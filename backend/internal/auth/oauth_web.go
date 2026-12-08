@@ -168,7 +168,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		resp, err := http.PostForm(tokenURL, convertMapToURLValues(data))
 		if err != nil {
 			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=failed_to_exchange_token")
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_exchange_token"}}))
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to exchange code for token"})
 			}
@@ -179,7 +179,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		var tokenResp GoogleTokenResponse
 		if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
 			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=invalid_token_response")
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"invalid_token_response"}}))
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to decode token response"})
 			}
@@ -190,7 +190,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		userInfo, err := getGoogleUserInfo(c.Request.Context(), tokenResp.AccessToken)
 		if err != nil {
 			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=failed_to_get_user_info")
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_get_user_info"}}))
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get user info from Google"})
 			}
@@ -222,7 +222,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 				}
 				if err := db.Save(&existingUser).Error; err != nil {
 					if callbackRedirect != "" {
-						c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=failed_to_link_account")
+						c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_link_account"}}))
 					} else {
 						c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to link account"})
 					}
@@ -252,7 +252,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 
 				if err := db.Create(&newUser).Error; err != nil {
 					if callbackRedirect != "" {
-						c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=failed_to_create_user")
+						c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_create_user"}}))
 					} else {
 						c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
 					}
@@ -262,7 +262,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 			}
 		} else if result.Error != nil {
 			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=database_error")
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"database_error"}}))
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "database error"})
 			}
@@ -273,7 +273,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		token, err := GenerateJWT(&existingUser, jwtKey)
 		if err != nil {
 			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?error=failed_to_generate_token")
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_generate_token"}}))
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 			}
@@ -290,7 +290,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		SetSessionCookie(c, token, true)
 
 		if callbackRedirect != "" {
-			c.Redirect(http.StatusTemporaryRedirect, callbackRedirect+"?success=1")
+			c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"success": {"1"}}))
 		} else {
 			// Otherwise return JSON (for API/mobile usage)
 			c.JSON(http.StatusOK, gin.H{"token": token, "userId": existingUser.ID})
