@@ -474,7 +474,7 @@ Let's Encrypt et reverse-proxy Nginx :
    (depuis la racine du dépôt) démarre la stack derrière Nginx
    (`deploy/nginx.conf`).
 
-Nginx limite aussi le débit des routes d'authentification par adresse de client
+Nginx limite aussi le débit de chaque route d'authentification par adresse de client
 (429 au-delà d'une rafale, bien plus large que les limites du backend). Après un
 `git pull` qui modifie `deploy/nginx.conf`, lancez
 `docker restart nginx-https` : le fichier est monté seul dans le conteneur, qui
