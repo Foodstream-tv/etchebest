@@ -397,6 +397,21 @@ describe('LoginScreen', () => {
             await waitFor(() => expect(getByText('Votre compte a été banni définitivement.')).toBeTruthy());
         });
 
+        it('tells the user to wait when the server limits the Google sign-ins (429)', async () => {
+            mockGoogleSignin.signIn.mockResolvedValueOnce({});
+            mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: 'google-access' });
+            mockedApi.loginWithGoogle.mockRejectedValueOnce(
+                new ApiError('too many requests', 429, { error: 'too many requests, try again later', code: 'RATE_LIMITED', retryAfterSec: 90 })
+            );
+
+            const { getByTestId, getByText, queryByText } = render(<LoginScreen />);
+            fireEvent.press(getByTestId('google-login-button'));
+
+            await waitFor(() => expect(getByText('Trop de tentatives. Réessayez dans 2 minutes.')).toBeTruthy());
+            expect(queryByText('Erreur inattendue de connexion avec Google.')).toBeNull();
+            expect(mockedSaveAuth).not.toHaveBeenCalled();
+        });
+
         it('ignores a second tap while a sign-in is running', async () => {
             let resolveSignIn: (value: unknown) => void = () => {};
             mockGoogleSignin.signIn.mockReturnValueOnce(new Promise((resolve) => (resolveSignIn = resolve)));
