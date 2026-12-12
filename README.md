@@ -474,6 +474,23 @@ Let's Encrypt et reverse-proxy Nginx :
    (depuis la racine du dépôt) démarre la stack derrière Nginx
    (`deploy/nginx.conf`).
 
+Nginx limite aussi le débit de chaque route d'authentification par adresse de client
+(429 au-delà d'une rafale, bien plus large que les limites du backend). Après un
+`git pull` qui modifie `deploy/nginx.conf`, vérifiez d'abord le fichier, puis
+redémarrez le conteneur :
+
+```bash
+docker run --rm --network host -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" \
+  -v /etc/letsencrypt:/etc/letsencrypt:ro nginx:alpine nginx -t
+docker restart nginx-https
+```
+
+Un fichier invalide empêcherait nginx de redémarrer et couperait tout le site. Le
+fichier est monté seul dans le conteneur, qui garde l'ancienne version tant qu'il
+n'est pas redémarré (un `nginx -s reload` ne suffit pas). Si une autre application
+web appelle l'API avec le cookie de session, ajoutez son origine à la liste CORS du
+429 de nginx (`deploy/nginx.conf`), comme dans `CORS_ALLOWED_ORIGINS`.
+
 Avant une mise en production, vérifiez au minimum :
 
 - `DEV_MODE=false` ;
