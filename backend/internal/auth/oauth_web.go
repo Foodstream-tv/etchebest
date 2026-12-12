@@ -108,9 +108,12 @@ func GoogleStartAuth(googleClientID string, redirectURI string) gin.HandlerFunc 
 // @Produce      json
 // @Param        code query string true "Authorization code from Google"
 // @Param        state query string false "State parameter for security"
-// @Success      200  {object}  map[string]string "token: JWT token string"
+// @Success      200  {object}  map[string]string "token: JWT token string (no valid oauth_redirect cookie)"
+// @Success      307  "Back to the page the sign-in started from (oauth_redirect cookie), with success=1 or error=<code>: access_denied, missing_code, invalid_state, rate_limited (with retryAfterSec), failed_to_exchange_token, invalid_token_response, failed_to_get_user_info, failed_to_link_account, failed_to_create_user, database_error, failed_to_generate_token"
 // @Failure      400  {object}  map[string]string "error: Invalid request"
+// @Failure      429  {object}  map[string]interface{} "error, code RATE_LIMITED, retryAfterSec (no valid oauth_redirect cookie)"
 // @Failure      500  {object}  map[string]string "error: Internal server error"
+// @Router       /api/auth/google/callback [get]
 // @Router       /api/auth/google/callback [post]
 func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleClientSecret string, redirectURI string) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -137,22 +140,37 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		code := c.Query("code")
 		state := c.Query("state")
 
+		// The page the sign-in started from (checked again: the cookie is only trusted if it still passes the
+		// allowlist). Every failure sends the browser back there with error=<code>, rather than leave it on a JSON
+		// page; without one (an API client), the failure is answered in JSON.
+		callbackRedirect, _ := c.Cookie("oauth_redirect")
+		callbackRedirect = safeRedirect(callbackRedirect)
+		fail := func(status int, errorCode, message string) {
+			// The state is single-use: a failed sign-in starts again from the beginning.
+			clearOAuthCookies(c)
+			if callbackRedirect != "" {
+				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {errorCode}}))
+			} else {
+				c.JSON(status, gin.H{"error": message})
+			}
+		}
+
 		if code == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "authorization code not provided"})
+			// Google sends error=access_denied when the user cancels on its consent screen.
+			if c.Query("error") == "access_denied" {
+				fail(http.StatusBadRequest, "access_denied", "authorization code not provided")
+			} else {
+				fail(http.StatusBadRequest, "missing_code", "authorization code not provided")
+			}
 			return
 		}
 
 		// Validate state (CSRF protection)
 		storedState, err := c.Cookie("oauth_state")
 		if err != nil || storedState != state {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid state parameter"})
+			fail(http.StatusBadRequest, "invalid_state", "invalid state parameter")
 			return
 		}
-
-		// Get callback redirect URL from cookie
-		// Checked again: the cookie is only trusted if it still passes the allowlist.
-		callbackRedirect, _ := c.Cookie("oauth_redirect")
-		callbackRedirect = safeRedirect(callbackRedirect)
 
 		// Exchange code for token
 		tokenURL := "https://oauth2.googleapis.com/token"
@@ -167,33 +185,21 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 		// Make request to get token
 		resp, err := http.PostForm(tokenURL, convertMapToURLValues(data))
 		if err != nil {
-			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_exchange_token"}}))
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to exchange code for token"})
-			}
+			fail(http.StatusInternalServerError, "failed_to_exchange_token", "failed to exchange code for token")
 			return
 		}
 		defer resp.Body.Close()
 
 		var tokenResp GoogleTokenResponse
 		if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
-			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"invalid_token_response"}}))
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to decode token response"})
-			}
+			fail(http.StatusInternalServerError, "invalid_token_response", "failed to decode token response")
 			return
 		}
 
 		// Get user info
 		userInfo, err := getGoogleUserInfo(c.Request.Context(), tokenResp.AccessToken)
 		if err != nil {
-			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_get_user_info"}}))
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get user info from Google"})
-			}
+			fail(http.StatusInternalServerError, "failed_to_get_user_info", "failed to get user info from Google")
 			return
 		}
 
@@ -221,11 +227,7 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 					existingUser.ProfileImageURL = userInfo.Picture
 				}
 				if err := db.Save(&existingUser).Error; err != nil {
-					if callbackRedirect != "" {
-						c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_link_account"}}))
-					} else {
-						c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to link account"})
-					}
+					fail(http.StatusInternalServerError, "failed_to_link_account", "failed to link account")
 					return
 				}
 			} else {
@@ -251,40 +253,24 @@ func GoogleCallback(db *gorm.DB, jwtKey []byte, googleClientID string, googleCli
 				}
 
 				if err := db.Create(&newUser).Error; err != nil {
-					if callbackRedirect != "" {
-						c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_create_user"}}))
-					} else {
-						c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
-					}
+					fail(http.StatusInternalServerError, "failed_to_create_user", "failed to create user")
 					return
 				}
 				existingUser = newUser
 			}
 		} else if result.Error != nil {
-			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"database_error"}}))
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "database error"})
-			}
+			fail(http.StatusInternalServerError, "database_error", "database error")
 			return
 		}
 
 		// Generate JWT token
 		token, err := GenerateJWT(&existingUser, jwtKey)
 		if err != nil {
-			if callbackRedirect != "" {
-				c.Redirect(http.StatusTemporaryRedirect, withParams(callbackRedirect, url.Values{"error": {"failed_to_generate_token"}}))
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
-			}
+			fail(http.StatusInternalServerError, "failed_to_generate_token", "failed to generate token")
 			return
 		}
 
-		isSecure := isSecureRequest(c)
-
-		// Clear OAuth cookies
-		c.SetCookie("oauth_state", "", -1, "/", "", isSecure, true)
-		c.SetCookie("oauth_redirect", "", -1, "/", "", isSecure, true)
+		clearOAuthCookies(c)
 
 		// The web apps authenticate with the httpOnly cookie: the token never travels in a URL.
 		SetSessionCookie(c, token, true)
@@ -309,11 +295,19 @@ func GoogleCallbackRateLimited(c *gin.Context, retryAfterSec int) bool {
 	if target == "" {
 		return false
 	}
+	clearOAuthCookies(c)
 	c.Redirect(http.StatusTemporaryRedirect, withParams(target, url.Values{
 		"error":         {"rate_limited"},
 		"retryAfterSec": {strconv.Itoa(retryAfterSec)},
 	}))
 	return true
+}
+
+// clearOAuthCookies ends the sign-in in progress: its state and its return page are used once, whatever the outcome.
+func clearOAuthCookies(c *gin.Context) {
+	isSecure := isSecureRequest(c)
+	c.SetCookie("oauth_state", "", -1, "/", "", isSecure, true)
+	c.SetCookie("oauth_redirect", "", -1, "/", "", isSecure, true)
 }
 
 // Helper functions

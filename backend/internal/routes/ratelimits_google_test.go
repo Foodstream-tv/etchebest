@@ -16,7 +16,8 @@ import (
 const googleLimit = 30
 
 // googleCallback is the browser coming back from Google, with the cookie the start of the sign-in set (if any).
-// No code is given: a request that reaches the handler is answered "authorization code not provided".
+// No code is given: a request that reaches the handler is answered "authorization code not provided" (in JSON
+// without a valid cookie, or by a redirect with error=missing_code to the page of the cookie).
 func googleCallback(r *gin.Engine, redirectCookie, remote string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/api/auth/google/callback?state=s", nil)
 	if redirectCookie != "" {
@@ -32,14 +33,26 @@ func googleCallback(r *gin.Engine, redirectCookie, remote string) *httptest.Resp
 func useUpGoogleLimit(t *testing.T, r *gin.Engine, cookie, remote string) {
 	t.Helper()
 	for i := 0; i < googleLimit; i++ {
-		if w := googleCallback(r, cookie, remote); w.Code == http.StatusTooManyRequests || w.Code == http.StatusTemporaryRedirect {
-			t.Fatalf("callback %d refused too early: %d", i+1, w.Code)
+		if w := googleCallback(r, cookie, remote); refusedByTheLimit(w) || !reachedTheHandler(w) {
+			t.Fatalf("callback %d refused too early: %d %s", i+1, w.Code, w.Header().Get("Location"))
 		}
 	}
 }
 
+func redirectError(w *httptest.ResponseRecorder) string {
+	loc, err := url.Parse(w.Header().Get("Location"))
+	if err != nil {
+		return ""
+	}
+	return loc.Query().Get("error")
+}
+
 func reachedTheHandler(w *httptest.ResponseRecorder) bool {
-	return strings.Contains(w.Body.String(), "authorization code not provided")
+	return strings.Contains(w.Body.String(), "authorization code not provided") || redirectError(w) == "missing_code"
+}
+
+func refusedByTheLimit(w *httptest.ResponseRecorder) bool {
+	return w.Code == http.StatusTooManyRequests || redirectError(w) == "rate_limited"
 }
 
 func TestARefusedGoogleCallbackGoesBackToTheApp(t *testing.T) {

@@ -923,6 +923,56 @@ paths:
       tags:
       - auth
   /api/auth/google/callback:
+    get:
+      consumes:
+      - application/json
+      description: Handle Google OAuth callback and authenticate user
+      parameters:
+      - description: Authorization code from Google
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State parameter for security
+        in: query
+        name: state
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'token: JWT token string (no valid oauth_redirect cookie)'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "307":
+          description: 'Back to the page the sign-in started from (oauth_redirect
+            cookie), with success=1 or error=<code>: access_denied, missing_code,
+            invalid_state, rate_limited (with retryAfterSec), failed_to_exchange_token,
+            invalid_token_response, failed_to_get_user_info, failed_to_link_account,
+            failed_to_create_user, database_error, failed_to_generate_token'
+        "400":
+          description: 'error: Invalid request'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: error, code RATE_LIMITED, retryAfterSec (no valid oauth_redirect
+            cookie)
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 'error: Internal server error'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Google OAuth Callback
+      tags:
+      - auth
     post:
       consumes:
       - application/json
@@ -941,16 +991,28 @@ paths:
       - application/json
       responses:
         "200":
-          description: 'token: JWT token string'
+          description: 'token: JWT token string (no valid oauth_redirect cookie)'
           schema:
             additionalProperties:
               type: string
             type: object
+        "307":
+          description: 'Back to the page the sign-in started from (oauth_redirect
+            cookie), with success=1 or error=<code>: access_denied, missing_code,
+            invalid_state, rate_limited (with retryAfterSec), failed_to_exchange_token,
+            invalid_token_response, failed_to_get_user_info, failed_to_link_account,
+            failed_to_create_user, database_error, failed_to_generate_token'
         "400":
           description: 'error: Invalid request'
           schema:
             additionalProperties:
               type: string
+            type: object
+        "429":
+          description: error, code RATE_LIMITED, retryAfterSec (no valid oauth_redirect
+            cookie)
+          schema:
+            additionalProperties: true
             type: object
         "500":
           description: 'error: Internal server error'

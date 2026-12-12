@@ -43,7 +43,12 @@ func TestWithParamsAddsToTheQueryOfThePage(t *testing.T) {
 	params := url.Values{"error": {"rate_limited"}}
 	for _, tc := range []struct{ target, want string }{
 		{"https://app.example/auth/callback", "https://app.example/auth/callback?error=rate_limited"},
-		{"https://app.example/auth/callback?from=signup", "https://app.example/auth/callback?error=rate_limited&from=signup"},
+		{"https://app.example/auth/callback?from=signup", "https://app.example/auth/callback?from=signup&error=rate_limited"},
+		// The page's own query is kept as it is, even what Go's query parser would drop or reorder.
+		{"https://app.example/auth/callback?b=2;c=3&a=%zz", "https://app.example/auth/callback?b=2;c=3&a=%zz&error=rate_limited"},
+		{"https://app.example/auth/callback?z=1&a=2", "https://app.example/auth/callback?z=1&a=2&error=rate_limited"},
+		// A pair of the same name is replaced, however its name is escaped.
+		{"https://app.example/auth/callback?err%6Fr=old&x=1", "https://app.example/auth/callback?x=1&error=rate_limited"},
 		{"https://app.example/auth/callback?error=old", "https://app.example/auth/callback?error=rate_limited"},
 		{"https://app.example/auth/callback#top", "https://app.example/auth/callback?error=rate_limited#top"},
 		{"https://app.example", "https://app.example?error=rate_limited"},

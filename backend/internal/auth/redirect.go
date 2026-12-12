@@ -60,16 +60,29 @@ func AllowedOrigins() []string {
 }
 
 // withParams returns target with params set in its query (replacing any of the same name), its path and fragment
-// kept. target is one safeRedirect accepted, so it parses and its origin is left as it is.
+// kept. target is one safeRedirect accepted, so it parses and its origin is left as it is. The page's own query is
+// kept byte for byte, only the pairs named in params are dropped: rebuilding it with url.Values would lose what Go
+// does not parse (a ';' separator, a bad escape) and reorder the rest.
 func withParams(target string, params url.Values) string {
 	u, err := url.Parse(target)
 	if err != nil {
 		return target
 	}
-	q := u.Query()
-	for key, values := range params {
-		q[key] = values
+	var pairs []string
+	if u.RawQuery != "" {
+		for _, pair := range strings.Split(u.RawQuery, "&") {
+			key, _, _ := strings.Cut(pair, "=")
+			if unescaped, err := url.QueryUnescape(key); err == nil {
+				key = unescaped
+			}
+			if _, replaced := params[key]; !replaced {
+				pairs = append(pairs, pair)
+			}
+		}
 	}
-	u.RawQuery = q.Encode()
+	if added := params.Encode(); added != "" {
+		pairs = append(pairs, added)
+	}
+	u.RawQuery = strings.Join(pairs, "&")
 	return u.String()
 }
