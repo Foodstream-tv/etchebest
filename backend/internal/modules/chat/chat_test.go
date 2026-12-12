@@ -67,10 +67,19 @@ func testDB(t *testing.T) *gorm.DB {
 	if err := admin.Exec("CREATE SCHEMA IF NOT EXISTS chat_test").Error; err != nil {
 		t.Fatal(err)
 	}
+	// Each test opens its own pools: release them, or Postgres refuses clients past max_connections.
+	if sqlDB, err := admin.DB(); err == nil {
+		_ = sqlDB.Close()
+	}
 	db, err := gorm.Open(postgres.Open(dsn+" search_path=chat_test"), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	for _, stmt := range []string{
 		"DROP TABLE IF EXISTS chats", "DROP TABLE IF EXISTS lives",
 		"CREATE TABLE lives (id serial PRIMARY KEY, room_id text)",

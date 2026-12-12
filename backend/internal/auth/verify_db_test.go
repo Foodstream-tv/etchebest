@@ -30,10 +30,19 @@ func verifyTestDB(t *testing.T) *gorm.DB {
 	if err := admin.Exec("CREATE SCHEMA IF NOT EXISTS auth_verify_test").Error; err != nil {
 		t.Fatal(err)
 	}
+	// Each test opens its own pools: release them, or Postgres refuses clients past max_connections.
+	if sqlDB, err := admin.DB(); err == nil {
+		_ = sqlDB.Close()
+	}
 	db, err := gorm.Open(postgres.Open(dsn+" search_path=auth_verify_test"), &gorm.Config{DisableForeignKeyConstraintWhenMigrating: true})
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	t.Setenv("JWT_SECRET", "test-jwt-secret") // the key hashSecret uses for the stored code hashes
 	models := []any{&userModule.User{}, &userModule.VerificationCode{}, &userModule.PasswordResetToken{}}
 	if err := db.Migrator().DropTable(models...); err != nil {

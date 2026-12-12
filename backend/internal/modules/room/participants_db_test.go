@@ -29,13 +29,19 @@ func testDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := admin.Exec("CREATE SCHEMA IF NOT EXISTS room_test").Error; err != nil {
+	err = admin.Exec("CREATE SCHEMA IF NOT EXISTS room_test").Error
+	closeDB(t, admin)
+	if err != nil {
 		t.Fatal(err)
 	}
 	db, err := gorm.Open(postgres.Open(dsn+" search_path=room_test"), &gorm.Config{DisableForeignKeyConstraintWhenMigrating: true})
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Registered first, so it runs after the test's own cleanups. Goroutines a test leaves behind (the state
+	// handlers of its peer connections) may still reach for the database later: they get "database is closed",
+	// which they only log, instead of writing into the next test's tables.
+	t.Cleanup(func() { closeDB(t, db) })
 	models := []any{&user.User{}, &Room{}, &liveModule.Live{}, &liveModule.RecordingConsent{}, &tagModule.Tag{}, &dish.Dish{}, &country.Country{}}
 	if err := db.Migrator().DropTable(append(models, "live_tags")...); err != nil {
 		t.Fatal(err)
@@ -44,6 +50,20 @@ func testDB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 	return db
+}
+
+// closeDB releases the pool's connections: each test opens its own pools, and Postgres refuses clients
+// beyond max_connections when a package runs many tests (or -count) against it.
+func closeDB(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Error(err)
+	}
 }
 
 func TestGetRoomReturnsUsernamesAndConnectedCount(t *testing.T) {

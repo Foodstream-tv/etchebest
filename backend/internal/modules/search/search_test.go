@@ -33,10 +33,19 @@ func testDB(t *testing.T) *gorm.DB {
 	if err := admin.Exec("CREATE SCHEMA IF NOT EXISTS search_test").Error; err != nil {
 		t.Fatal(err)
 	}
+	// Each test opens its own pools: release them, or Postgres refuses clients past max_connections.
+	if sqlDB, err := admin.DB(); err == nil {
+		_ = sqlDB.Close()
+	}
 	db, err := gorm.Open(postgres.Open(dsn+" search_path=search_test"), &gorm.Config{DisableForeignKeyConstraintWhenMigrating: true})
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	models := []any{&user.User{}, &live.Live{}, &live.RecordingConsent{}, &tag.Tag{}, &dish.Dish{}, &country.Country{}}
 	if err := db.Migrator().DropTable(append(models, "live_tags")...); err != nil {
 		t.Fatal(err)
