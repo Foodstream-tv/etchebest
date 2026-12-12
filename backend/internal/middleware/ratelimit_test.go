@@ -526,3 +526,38 @@ func TestARefusalWithoutABetterAnswerFallsBackTo429(t *testing.T) {
 		t.Fatalf("the handler ran %d times, want 2", reached.Load())
 	}
 }
+
+func TestByUserCountsTheSignedInAccountWhateverItsAddress(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	_ = r.SetTrustedProxies(nil)
+	r.POST("/x", func(c *gin.Context) {
+		if u := c.GetHeader("X-Test-User"); u != "" {
+			c.Set("userId", u) // what the authentication middleware does
+		}
+		c.Next()
+	}, RateLimit(RateRule{Name: "user", Limit: 2, Window: time.Minute, Key: ByUser}), func(c *gin.Context) { c.Status(http.StatusOK) })
+	send := func(user, remote string) int {
+		req := httptest.NewRequest(http.MethodPost, "/x", nil)
+		req.RemoteAddr = remote
+		if user != "" {
+			req.Header.Set("X-Test-User", user)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w.Code
+	}
+	send("alice", "192.0.2.1:1")
+	send("alice", "198.51.100.2:1")
+	if code := send("alice", "203.0.113.3:1"); code != http.StatusTooManyRequests {
+		t.Fatalf("third call of one account from a third address: %d, want 429", code)
+	}
+	if code := send("bob", "192.0.2.1:1"); code != http.StatusOK {
+		t.Fatalf("another account behind the same address: %d, want 200", code)
+	}
+	for i := 0; i < 5; i++ {
+		if code := send("", "192.0.2.1:1"); code != http.StatusOK {
+			t.Fatalf("no account: %d, want the rule not to apply", code)
+		}
+	}
+}

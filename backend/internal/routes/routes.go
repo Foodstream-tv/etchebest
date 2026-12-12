@@ -69,6 +69,9 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	api := r.Group("/api")
 	api.Use(middleware.AuthMiddleware(bJwtToken, db))
 
+	// Signed-in routes that cost something each time are limited per account (see ratelimits.go).
+	apiLimits := newAPIRateLimits()
+
 	admin := api.Group("/admin")
 	// Journal first: refused attempts (a non-admin probing /admin) are worth keeping too.
 	admin.Use(audit.Middleware(db), middleware.RequireRole(user.ADMIN))
@@ -128,32 +131,32 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	// Rooms
 	api.GET("/rooms", room.GetAllRooms(db))
 	api.GET("/rooms/:roomId", room.GetRoom(db))
-	api.POST("/rooms", room.CreateNewRoom(db))
-	api.POST("/rooms/:roomId/reserve", room.ReserveRoom(db))
-	api.DELETE("/rooms/:roomId/reserve", room.CancelReserveRoom(db))
-	api.POST("/rooms/:roomId/disconnect", room.HandleDisconnect(db))
-	api.POST("/rooms/:roomId/kick", room.KickParticipant(db))
+	api.POST("/rooms", apiLimits.createRoom, room.CreateNewRoom(db))
+	api.POST("/rooms/:roomId/reserve", apiLimits.reserve, room.ReserveRoom(db))
+	api.DELETE("/rooms/:roomId/reserve", apiLimits.cancelReserve, room.CancelReserveRoom(db))
+	api.POST("/rooms/:roomId/disconnect", apiLimits.leave, room.HandleDisconnect(db))
+	api.POST("/rooms/:roomId/kick", apiLimits.kick, room.KickParticipant(db))
 	api.DELETE("/lives/:id", live.DeleteLive(db))
 	api.POST("/lives/:id/replay/removal", live.RemoveReplay(db))
 	api.PATCH("/lives/:id/tags", live.UpdateLiveTags(db))
 
 	// Chat
 	api.GET("/rooms/:roomId/chat", chat.GetAllChatsByRoom(db))
-	api.POST("/rooms/:roomId/chat", middleware.LimitBody(chatBodyLimit), chat.CreateNewChat(db))
+	api.POST("/rooms/:roomId/chat", apiLimits.chat, middleware.LimitBody(chatBodyLimit), chat.CreateNewChat(db))
 	admin.DELETE("/rooms/:roomId/chats/:chatId", chat.DeleteChat(db))
 
 	// WebRTC - the WebSocket handshake cannot carry the session: the client asks for a one-time
 	// ticket (authenticated as usual), then opens /api/webrtc/offers?ticket=...
 	wsTickets := middleware.NewWSTickets()
-	api.POST("/webrtc/ws-ticket", middleware.IssueWSTicket(wsTickets))
+	api.POST("/webrtc/ws-ticket", apiLimits.wsTicket, middleware.IssueWSTicket(wsTickets))
 	r.GET("/api/webrtc/offers", middleware.WSTicketAuth(wsTickets), room.HandleWebSocketOffer(db))
-	api.POST("/webrtc", room.HandleWebRTC(db, stunServerURL, webrtcIP))
-	api.GET("/webrtc/offers/next", room.PollRenegotiationOffer(db))
-	api.POST("/webrtc/answer", room.HandleRenegotiationAnswer(db))
-	api.POST("/ice", middleware.LimitBody(iceBodyLimit), room.HandleICECandidate(db))
+	api.POST("/webrtc", apiLimits.join, room.HandleWebRTC(db, stunServerURL, webrtcIP))
+	api.GET("/webrtc/offers/next", apiLimits.poll, room.PollRenegotiationOffer(db))
+	api.POST("/webrtc/answer", apiLimits.answer, room.HandleRenegotiationAnswer(db))
+	api.POST("/ice", apiLimits.ice, middleware.LimitBody(iceBodyLimit), room.HandleICECandidate(db))
 
 	// Image Uploads
-	api.POST(uploadImageRoute, middleware.LimitBody(uploadBodyLimit), upload.UploadImage())
+	api.POST(uploadImageRoute, apiLimits.upload, middleware.LimitBody(uploadBodyLimit), upload.UploadImage())
 	r.Static("/api/uploads", "./storage/uploads")
 
 	// HLS - public access (video players can't send Authorization headers)
