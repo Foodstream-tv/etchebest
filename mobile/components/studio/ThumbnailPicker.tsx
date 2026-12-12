@@ -12,7 +12,7 @@ import { loadImagePicker } from '@/utils/optionalNative';
 
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
 
-/** Backend accepts jpg/png/gif/webp by file extension: anything else is sent as a jpg (the picker re-encodes it). */
+/** Backend accepts jpg/png/gif/webp, judged by the file's content: anything else is sent as a jpg (the picker re-encodes it). */
 export function toPickedImage(asset: Pick<ImagePickerAsset, 'uri' | 'mimeType' | 'fileSize'>): PickedImage {
     const mimeType = asset.mimeType && EXTENSIONS[asset.mimeType] ? asset.mimeType : 'image/jpeg';
     return {

@@ -157,7 +157,9 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 
 	// Image Uploads
 	api.POST(uploadImageRoute, apiLimits.upload, middleware.LimitBody(uploadBodyLimit), upload.UploadImage())
-	r.Static("/api/uploads", "./storage/uploads")
+	// Served under the type their extension gives (set from the file's content at upload): a browser must not guess another.
+	uploads := r.Group("/api/uploads", func(c *gin.Context) { c.Header("X-Content-Type-Options", "nosniff") })
+	uploads.Static("/", upload.Dir)
 
 	// HLS - public access (video players can't send Authorization headers)
 	hlsGroup := r.Group("/api/hls", middleware.MediaHeaders(true))
