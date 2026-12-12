@@ -3,6 +3,7 @@ import { FlatList } from 'react-native';
 
 import ChatPanel, { CHAT_POLL_INTERVAL_MS, dedupeMessages, unconfirmedPending } from '../ChatPanel';
 import { act, fireEvent, renderWithProviders, screen } from '@/test-utils/render';
+import { ApiError } from '@/services/http';
 import { getChatMessages, postChatMessage } from '@/services/streaming';
 
 jest.mock('@/services/streaming', () => ({
@@ -141,6 +142,14 @@ describe('ChatPanel', () => {
         });
         expect(mockedPost).toHaveBeenCalledTimes(2);
         expect(screen.queryByTestId('chat-send-error')).toBeNull();
+    });
+
+    it('says how long to wait when the server refuses the message for its rate limit', async () => {
+        mockedPost.mockRejectedValueOnce(new ApiError('too many requests', 429, { code: 'RATE_LIMITED', retryAfterSec: 90 }));
+        await renderChat();
+        await send('Encore');
+        expect(screen.getByTestId('chat-send-error')).toHaveTextContent(/2 minutes/);
+        expect(screen.getByTestId('chat-input').props.value).toBe('Encore');
     });
 
     it('does not overwrite what the user typed meanwhile when a send fails', async () => {

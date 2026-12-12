@@ -57,6 +57,8 @@ export type WebRTCErrorCode =
     | 'permission'
     | 'device'
     | 'conflict'
+    /** The server refused the request for its rate limit (too many lives started or joined in a short time). */
+    | 'rateLimited'
     | 'unauthorized'
     /** The connection dropped and could not be re-established in time. */
     | 'connection'
@@ -82,6 +84,7 @@ export function classifyError(err: unknown, fallback: string): { code: WebRTCErr
     if (err instanceof WebRTCError) return { code: err.code, message };
     if (anyErr?.name === 'UnauthorizedError') return { code: 'unauthorized', message };
     if (anyErr?.status === 409) return { code: 'conflict', message };
+    if (anyErr?.status === 429) return { code: 'rateLimited', message };
     if (
         anyErr?.name === 'NotAllowedError' ||
         anyErr?.name === 'PermissionDeniedError' ||

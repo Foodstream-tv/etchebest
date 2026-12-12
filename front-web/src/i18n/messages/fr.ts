@@ -453,6 +453,7 @@ export const fr = {
   "watch.room.chatInputAria": "Écrire un message dans le chat",
   "watch.room.chatSend": "Envoyer",
   "watch.room.chatSending": "Envoi...",
+  "watch.room.chatSendError": "Message non envoyé. Réessayez.",
   "watch.room.chatEmpty": "Bienvenue sur le chat ! Sois le premier à envoyer un message.",
   "watch.room.chatNoMessages": "Aucun message pour l’instant.",
   "watch.room.signInToChat": "Connectez-vous pour participer au chat.",

@@ -21,6 +21,7 @@ import { usePolling } from '@/hooks/usePolling';
 import { ChatMessage, getChatMessages, MAX_CHAT_MESSAGE_LENGTH, postChatMessage } from '@/services/streaming';
 
 import { pluralSuffix } from './format';
+import { rateLimitedMessage } from '@/utils/authErrors';
 import { haptics } from '@/utils/haptics';
 
 /** Same cadence as the web chat. */
@@ -69,7 +70,8 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
     const [pending, setPending] = useState<PendingMessage[]>([]);
     const [text, setText] = useState('');
     const [sending, setSending] = useState(false);
-    const [sendFailed, setSendFailed] = useState(false);
+    // What to say under the composer when a message could not be sent.
+    const [sendError, setSendError] = useState<string | null>(null);
     const [hasNew, setHasNew] = useState(false);
 
     const listRef = useRef<FlatList<ChatRow>>(null);
@@ -93,7 +95,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
         setMessages([]);
         setPending([]);
         setText('');
-        setSendFailed(false);
+        setSendError(null);
         setHasNew(false);
         atBottomRef.current = true;
     }, [roomId]);
@@ -161,7 +163,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
         ]);
         setText('');
         setSending(true);
-        setSendFailed(false);
+        setSendError(null);
         // Our own message always scrolls into view.
         atBottomRef.current = true;
         haptics.tap();
@@ -169,10 +171,10 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
         try {
             await postChatMessage(roomId, body);
             await fetchChat();
-        } catch {
+        } catch (error) {
             haptics.error();
             if (mountedRef.current) {
-                setSendFailed(true);
+                setSendError(rateLimitedMessage(error, t) ?? t('live.chat.sendError'));
                 setText((current) => current || body);
             }
         } finally {
@@ -181,7 +183,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
                 setSending(false);
             }
         }
-    }, [text, sending, signedIn, username, roomId, fetchChat]);
+    }, [text, sending, signedIn, username, roomId, fetchChat, t]);
 
     const renderItem = useCallback(
         ({ item }: { item: ChatRow }) => (
@@ -254,9 +256,9 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
 
             {signedIn ? (
                 <View style={styles.composer}>
-                    {sendFailed ? (
+                    {sendError ? (
                         <Text style={styles.error} accessibilityRole="alert" testID="chat-send-error">
-                            {t('live.chat.sendError')}
+                            {sendError}
                         </Text>
                     ) : null}
                     <TextInput

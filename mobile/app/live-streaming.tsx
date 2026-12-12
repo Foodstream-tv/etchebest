@@ -62,6 +62,8 @@ function describeBroadcastError(code: WebRTCErrorCode | null, message: string | 
             return t('golive.error.unsupported');
         case 'conflict':
             return t('golive.error.conflict');
+        case 'rateLimited':
+            return t('auth.rateLimitedGeneric');
         case 'connection':
             return t('golive.error.connection');
         case 'ended':

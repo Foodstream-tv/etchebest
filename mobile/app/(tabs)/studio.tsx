@@ -21,6 +21,7 @@ import { useStudioForm, type StudioStep } from '@/hooks/useStudioForm';
 import { ApiError } from '@/services/http';
 import { getMyScheduledLive, type MyScheduledLive } from '@/services/social';
 import { scheduleLive, stopMyActiveLive, uploadThumbnail } from '@/services/studio';
+import { rateLimitedMessage } from '@/utils/authErrors';
 import { getPublicMediaUrl } from '@/utils/media';
 import { buildDescription, recipeFromMarmiton, type MarmitonRecipe } from '@/utils/studioRecipe';
 import { buildScheduledAt, defaultSchedule } from '@/utils/studioSchedule';
@@ -133,8 +134,8 @@ export default function StudioScreen() {
         let thumbnailUrl: string | undefined;
         try {
             thumbnailUrl = await resolveThumbnail();
-        } catch {
-            setError(t('studio.go.uploadFailed'));
+        } catch (err) {
+            setError(rateLimitedMessage(err, t) ?? t('studio.go.uploadFailed'));
             return;
         } finally {
             submittingRef.current = false;
@@ -206,9 +207,12 @@ export default function StudioScreen() {
             scrollRef.current?.scrollTo({ y: 0, animated: true });
             await refreshScheduled();
         } catch (err) {
+            const limited = rateLimitedMessage(err, t);
             if (err instanceof ApiError && err.status === 409) {
                 setConflict(true);
                 setError(t('studio.go.activeLiveConflict'));
+            } else if (limited) {
+                setError(limited);
             } else if (uploading && form.image) {
                 setError(t('studio.go.uploadFailed'));
             } else {

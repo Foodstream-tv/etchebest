@@ -25,6 +25,7 @@ import { getLiveByRoomId, updateLiveTags, type LiveDTO } from "@/lib/lives";
 import { useWebRTC } from "@/hooks/useWebRTC";
 import { useAuth } from "@/lib/useAuth";
 import { mergeChatMessages } from "@/lib/chatMessages";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 import { usePolling } from "@/lib/usePolling";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -208,6 +209,7 @@ type ChatPanelProps = {
   chatMessages: ChatMessage[];
   message: string;
   sending: boolean;
+  sendError: string | null;
   scrollRef?: { current: HTMLDivElement | null };
   onMessageChange: (value: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -218,6 +220,7 @@ function ChatPanel({
   chatMessages,
   message,
   sending,
+  sendError,
   scrollRef,
   onMessageChange,
   onKeyDown,
@@ -252,7 +255,12 @@ function ChatPanel({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-black/8 p-4 dark:border-white/10">
+      <div className="shrink-0 space-y-2 border-t border-black/8 p-4 dark:border-white/10">
+        {sendError ? (
+          <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-300">
+            {sendError}
+          </p>
+        ) : null}
         <div className="flex gap-2">
           <input
             value={message}
@@ -322,6 +330,8 @@ export default function BroadcastRoomPage() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  // Why the last chat message was not sent, under the chat input.
+  const [sendError, setSendError] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomInfo | null>(null);
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -567,6 +577,7 @@ export default function BroadcastRoomPage() {
     if (!trimmed || !displayRoom || !token || sending) return;
 
     setSending(true);
+    setSendError(null);
     setMessage("");
 
     try {
@@ -574,6 +585,7 @@ export default function BroadcastRoomPage() {
       await fetchChat();
     } catch (err) {
       console.warn("[CHAT] send failed:", err);
+      setSendError(rateLimitedMessage(err, t) ?? t("watch.room.chatSendError"));
       setMessage(trimmed);
     } finally {
       setSending(false);
@@ -814,6 +826,7 @@ export default function BroadcastRoomPage() {
             chatMessages={chatMessages}
             message={message}
             sending={sending}
+            sendError={sendError}
             scrollRef={chatScrollRef}
             onMessageChange={setMessage}
             onKeyDown={(e) => {
