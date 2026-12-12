@@ -38,6 +38,7 @@ func registerRoom(t *testing.T, id string) *Room {
 
 func TestCandidatesWaitingForAPeerAreBoundedPerUser(t *testing.T) {
 	room := registerRoom(t, "ice-user-cap")
+	room.Host, room.Participants = "alice", []string{"bob"}
 	r := iceRouter("alice")
 
 	for i := 0; i < maxPendingICEPerUser; i++ {
@@ -58,7 +59,7 @@ func TestCandidatesWaitingForAPeerAreBoundedPerUser(t *testing.T) {
 }
 
 func TestAnOversizeCandidateIsAnsweredWith413(t *testing.T) {
-	registerRoom(t, "ice-big")
+	registerRoom(t, "ice-big").Host = "alice"
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.Use(func(c *gin.Context) { c.Set("userId", "alice") })
@@ -72,6 +73,28 @@ func TestAnOversizeCandidateIsAnsweredWith413(t *testing.T) {
 		r.ServeHTTP(w, req)
 		if w.Code != http.StatusRequestEntityTooLarge {
 			t.Fatalf("%s: status %d, want 413", name, w.Code)
+		}
+	}
+}
+
+func TestOnlyTheHostAndRegisteredPeopleSendCandidates(t *testing.T) {
+	room := registerRoom(t, "ice-members")
+	room.Host, room.Participants = "host", []string{"guest"}
+	room.KickedUsers = map[string]bool{"kicked": true}
+	room.Participants = append(room.Participants, "kicked") // kicked but still listed: the kick wins
+
+	for _, user := range []string{"host", "guest"} {
+		if w := postICE(iceRouter(user), "ice-members"); w.Code != http.StatusOK {
+			t.Fatalf("%s: status %d, want 200", user, w.Code)
+		}
+	}
+	for user, reason := range map[string]string{"stranger": "register", "kicked": "kicked", "": "register"} {
+		w := postICE(iceRouter(user), "ice-members")
+		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), reason) {
+			t.Fatalf("%q: %d %s, want 403 saying %q", user, w.Code, w.Body, reason)
+		}
+		if n := len(room.PendingICEByUser[user]); n != 0 {
+			t.Fatalf("%q: %d candidates held for someone who may not publish", user, n)
 		}
 	}
 }

@@ -1182,6 +1182,17 @@ func HandleICECandidate(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
+		// Only someone who may publish into the room (see authorizeJoin) sends it candidates: anybody else
+		// would only make it hold them.
+		if room.KickedUsers[userID] {
+			c.JSON(http.StatusForbidden, gin.H{"error": "you have been kicked from this room"})
+			return
+		}
+		if !isRegistered(room, userID) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "you must register for this live before joining it"})
+			return
+		}
+
 		if room.PendingICEByUser == nil {
 			room.PendingICEByUser = make(map[string][]webrtc.ICECandidateInit)
 		}
