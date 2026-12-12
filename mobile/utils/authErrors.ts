@@ -24,11 +24,11 @@ export function isUnverifiedError(error: unknown): error is ApiError {
  */
 export function rateLimitedMessage(
   error: unknown,
-  t: (key: 'auth.rateLimited' | 'error.rateLimited', values?: Record<string, string | number>) => string
+  t: (key: 'auth.rateLimited' | 'auth.rateLimitedGeneric', values?: Record<string, string | number>) => string
 ): string | null {
   if (!isApiError(error) || error.status !== 429) return null;
   const seconds = Number(error.body?.retryAfterSec);
-  if (!Number.isFinite(seconds) || seconds <= 0) return t('error.rateLimited');
+  if (!Number.isFinite(seconds) || seconds <= 0) return t('auth.rateLimitedGeneric'); // the same words as the web
   const minutes = Math.max(1, Math.ceil(seconds / 60));
   return t('auth.rateLimited', { count: minutes, plural: minutes > 1 ? 's' : '' });
 }

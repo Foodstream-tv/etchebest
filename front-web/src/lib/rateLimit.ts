@@ -25,12 +25,18 @@ export function rateLimitedMessage(err: unknown, t: Translate): string | null {
   return waitInMinutes(Number.isFinite(seconds) ? seconds : 60, t);
 }
 
+// The longest wait the API asks for on the Google sign-in (its window is 10 minutes): past that, a URL's value was
+// not written by the API, and the page does not repeat it.
+const MAX_CALLBACK_WAIT_SEC = 3600;
+
 /**
  * The message for a Google sign-in the API refused because of its rate limit, from the `retryAfterSec` of the URL:
  * the wait in whole minutes, or a plain "wait a moment" when the URL gives no usable wait.
  */
 export function rateLimitedCallbackMessage(retryAfterSec: string | null, t: Translate): string {
   const seconds = Number(retryAfterSec);
-  if (!retryAfterSec || !Number.isFinite(seconds) || seconds <= 0) return t("auth.rateLimitedGeneric");
+  if (!retryAfterSec || !Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_CALLBACK_WAIT_SEC) {
+    return t("auth.rateLimitedGeneric");
+  }
   return waitInMinutes(seconds, t);
 }

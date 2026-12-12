@@ -16,9 +16,9 @@ describe('rateLimitedMessage', () => {
     });
 
     it('asks to wait a moment when the server gives no delay', () => {
-        expect(rateLimitedMessage(new ApiError('x', 429, null), t)).toBe('error.rateLimited');
-        expect(rateLimitedMessage(new ApiError('x', 429, { retryAfterSec: 'soon' }), t)).toBe('error.rateLimited');
-        expect(rateLimitedMessage(new ApiError('x', 429, { retryAfterSec: 0 }), t)).toBe('error.rateLimited');
+        expect(rateLimitedMessage(new ApiError('x', 429, null), t)).toBe('auth.rateLimitedGeneric');
+        expect(rateLimitedMessage(new ApiError('x', 429, { retryAfterSec: 'soon' }), t)).toBe('auth.rateLimitedGeneric');
+        expect(rateLimitedMessage(new ApiError('x', 429, { retryAfterSec: 0 }), t)).toBe('auth.rateLimitedGeneric');
     });
 
     it('is null for anything that is not a 429', () => {
