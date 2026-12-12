@@ -38,7 +38,9 @@ func testDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Registered first, so it runs after the cleanups of the test that may still use the database.
+	// Registered first, so it runs after the test's own cleanups. Goroutines a test leaves behind (the state
+	// handlers of its peer connections) may still reach for the database later: they get "database is closed",
+	// which they only log, instead of writing into the next test's tables.
 	t.Cleanup(func() { closeDB(t, db) })
 	models := []any{&user.User{}, &Room{}, &liveModule.Live{}, &liveModule.RecordingConsent{}, &tagModule.Tag{}, &dish.Dish{}, &country.Country{}}
 	if err := db.Migrator().DropTable(append(models, "live_tags")...); err != nil {

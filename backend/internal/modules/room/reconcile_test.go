@@ -91,7 +91,9 @@ func TestALiveWhoseHostDoesNotComeBackIsEndedAfterTheGrace(t *testing.T) {
 	const hostGoneRoom = "room-host-gone"
 	db := testDB(t)
 	t.Chdir(t.TempDir())
-	shortGrace(t, 100*time.Millisecond)
+	// Long enough that the check below, made right after the disconnection, cannot be overtaken by the timer on
+	// a busy runner (-race): the end is waited for anyway.
+	shortGrace(t, time.Second)
 	room, hostPC, guestPC := runningRoom(t, db, hostGoneRoom)
 
 	onPeerDisconnected(db, room, hostGoneRoom, hostPC)
@@ -119,7 +121,8 @@ func TestAHostBackInTimeKeepsTheLiveGoing(t *testing.T) {
 	const hostBackRoom = "room-host-back"
 	db := testDB(t)
 	t.Chdir(t.TempDir())
-	shortGrace(t, 100*time.Millisecond)
+	// Long enough for the host to reconnect before the timer fires even on a busy runner (-race).
+	shortGrace(t, time.Second)
 	room, hostPC, _ := runningRoom(t, db, hostBackRoom)
 
 	onPeerDisconnected(db, room, hostBackRoom, hostPC)
@@ -127,7 +130,7 @@ func TestAHostBackInTimeKeepsTheLiveGoing(t *testing.T) {
 	registerPeer(newTestPC(t), room, "host")
 	mu.Unlock()
 
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(1500 * time.Millisecond) // past the grace: the cancelled countdown would have ended the live by now
 	if peekLiveRoom(hostBackRoom) != room || liveStatusOf(t, db, hostBackRoom).Status != statusLive {
 		t.Fatal("a host who reconnects within the grace must keep the live")
 	}
