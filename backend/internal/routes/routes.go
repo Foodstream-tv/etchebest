@@ -89,7 +89,7 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 
 	// OAuth endpoints (public access)
 	r.GET("/api/auth/google", auth.GoogleStartAuth(googleClientID, googleRedirectURI))
-	r.GET("/api/auth/google/callback", limits.google, auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
+	r.GET("/api/auth/google/callback", limits.googleBrowser, auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
 	r.POST("/api/auth/google/callback", limits.google, auth.GoogleCallback(db, bJwtToken, googleClientID, googleClientSecret, googleRedirectURI))
 	r.POST("/api/auth/logout", auth.Logout())
 	r.GET("/api/auth/logout", auth.Logout())

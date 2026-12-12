@@ -454,3 +454,75 @@ func TestARequestWithoutAnAddressIsStillLimited(t *testing.T) {
 		t.Fatalf("4th request without an address: %d, want 429", last)
 	}
 }
+
+// ---- answering a refusal in another way
+
+func refusalEngine(refuse Refusal) (*gin.Engine, *atomic.Int32) {
+	gin.SetMode(gin.TestMode)
+	var reached atomic.Int32
+	r := gin.New()
+	_ = r.SetTrustedProxies(nil)
+	limiter := NewRateLimiter(RateRule{Name: "ip", Limit: 2, Window: time.Minute, Key: ByIP})
+	handler := func(c *gin.Context) {
+		reached.Add(1)
+		c.String(http.StatusOK, "reached")
+	}
+	r.POST("/x", limiter.Handler(), handler)
+	r.GET("/x", limiter.HandlerWithRefusal(refuse), handler)
+	return r, &reached
+}
+
+func get(r *gin.Engine, remote string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req.RemoteAddr = remote
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	return w
+}
+
+func TestARefusalCanBeAnsweredOtherwiseAndStillNeverReachesTheHandler(t *testing.T) {
+	var given int
+	r, reached := refusalEngine(func(c *gin.Context, retryAfterSec int) bool {
+		given = retryAfterSec
+		c.Redirect(http.StatusTemporaryRedirect, "https://app.example/back")
+		return true // without aborting: the middleware must
+	})
+	// The two handlers share their counters: one attempt by each uses the allowance.
+	if w := call(r, "", "192.0.2.1:1000", ""); w.Code != http.StatusOK {
+		t.Fatalf("first attempt: %d", w.Code)
+	}
+	if w := get(r, "192.0.2.1:1000"); w.Code != http.StatusOK {
+		t.Fatalf("second attempt: %d", w.Code)
+	}
+
+	w := get(r, "192.0.2.1:1000")
+	if w.Code != http.StatusTemporaryRedirect || w.Header().Get("Location") != "https://app.example/back" {
+		t.Fatalf("refused GET: %d to %q, want the refusal's redirect", w.Code, w.Header().Get("Location"))
+	}
+	if strings.Contains(w.Body.String(), "RATE_LIMITED") || strings.Contains(w.Body.String(), "reached") {
+		t.Fatalf("refused GET body %q: neither the JSON 429 nor the handler", w.Body.String())
+	}
+	if given < 1 || given > 60 || w.Header().Get("Retry-After") != strconv.Itoa(given) {
+		t.Fatalf("refusal given %ds, Retry-After %q", given, w.Header().Get("Retry-After"))
+	}
+	// The other handler of the same limiter keeps the JSON 429.
+	if w := call(r, "", "192.0.2.1:1000", ""); w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "RATE_LIMITED") {
+		t.Fatalf("refused POST: %d %s, want the JSON 429", w.Code, w.Body.String())
+	}
+	if reached.Load() != 2 {
+		t.Fatalf("the handler ran %d times, want 2", reached.Load())
+	}
+}
+
+func TestARefusalWithoutABetterAnswerFallsBackTo429(t *testing.T) {
+	r, reached := refusalEngine(func(*gin.Context, int) bool { return false })
+	get(r, "192.0.2.1:1000")
+	get(r, "192.0.2.1:1000")
+	w := get(r, "192.0.2.1:1000")
+	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "RATE_LIMITED") || w.Header().Get("Retry-After") == "" {
+		t.Fatalf("refused GET: %d %s, want the JSON 429", w.Code, w.Body.String())
+	}
+	if reached.Load() != 2 {
+		t.Fatalf("the handler ran %d times, want 2", reached.Load())
+	}
+}

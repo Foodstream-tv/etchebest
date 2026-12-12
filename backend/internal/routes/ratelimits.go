@@ -30,8 +30,12 @@ import (
 // An e-mail address is also a target, not only a login: registering, asking for a code or a reset sends a mail to
 // it, so those are limited per address of the mail as well, or the form becomes a way to flood somebody's inbox.
 // A body that names an account by userId and by e-mail is counted by the one the handler looks up (userId first).
+//
+// The Google sign-in has one set of counters and two ways to answer a refusal: googleBrowser is for the callback
+// page Google sends the browser to, which goes back to the app with the error as the callback's other failures do;
+// google is for the apps, which read the JSON 429.
 type authRateLimits struct {
-	login, register, verify, resend, forgot, reset, google gin.HandlerFunc
+	login, register, verify, resend, forgot, reset, google, googleBrowser gin.HandlerFunc
 }
 
 func newAuthRateLimits() authRateLimits {
@@ -41,6 +45,10 @@ func newAuthRateLimits() authRateLimits {
 	}
 	n := func(limit int) int { return limit * scale }
 	const minute = time.Minute
+
+	google := middleware.NewRateLimiter(
+		middleware.RateRule{Name: "google-source", Limit: n(30), Window: 10 * minute, Key: middleware.ByIP},
+	)
 
 	return authRateLimits{
 		login: middleware.RateLimit(
@@ -67,8 +75,7 @@ func newAuthRateLimits() authRateLimits {
 		reset: middleware.RateLimit(
 			middleware.RateRule{Name: "reset-source", Limit: n(10), Window: 15 * minute, Key: middleware.ByIP},
 		),
-		google: middleware.RateLimit(
-			middleware.RateRule{Name: "google-source", Limit: n(30), Window: 10 * minute, Key: middleware.ByIP},
-		),
+		google:        google.Handler(),
+		googleBrowser: google.HandlerWithRefusal(auth.GoogleCallbackRateLimited),
 	}
 }

@@ -12,7 +12,7 @@ import { makeStyles } from '@/contexts/ThemeContext';
 import appConfig from '@/config/env';
 import apiService from '@/services/api';
 import { formatBanMessage } from '@/services/session';
-import { bodyString, isBannedError } from '@/utils/authErrors';
+import { bodyString, isBannedError, rateLimitedMessage } from '@/utils/authErrors';
 import { completeSignIn, ProfileUnavailableError } from '@/utils/completeSignIn';
 
 const isExpoGo =
@@ -164,6 +164,12 @@ export default function GoogleAuthButton({
 
             if (isBannedError(error)) {
                 show(formatBanMessage(bodyString(error, 'bannedUntil'), locale), 'error');
+                return;
+            }
+            // The server limits the Google sign-ins per address: say how long to wait rather than "unexpected error".
+            const limited = rateLimitedMessage(error, t);
+            if (limited) {
+                show(limited, 'error');
                 return;
             }
             if (error instanceof ProfileUnavailableError) {

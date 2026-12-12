@@ -474,6 +474,73 @@ const docTemplate = `{
             }
         },
         "/api/auth/google/callback": {
+            "get": {
+                "description": "Handle Google OAuth callback and authenticate user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Google OAuth Callback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Authorization code from Google",
+                        "name": "code",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "State parameter for security",
+                        "name": "state",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "token: JWT token string (no valid oauth_redirect cookie)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "307": {
+                        "description": "Back to the page the sign-in started from (oauth_redirect cookie), with success=1 or error=\u003ccode\u003e: access_denied, missing_code, invalid_state, rate_limited (with retryAfterSec), failed_to_exchange_token, invalid_token_response, failed_to_get_user_info, failed_to_link_account, failed_to_create_user, database_error, failed_to_generate_token"
+                    },
+                    "400": {
+                        "description": "error: Invalid request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "error, code RATE_LIMITED, retryAfterSec (no valid oauth_redirect cookie)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "error: Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Handle Google OAuth callback and authenticate user",
                 "consumes": [
@@ -503,13 +570,16 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "token: JWT token string",
+                        "description": "token: JWT token string (no valid oauth_redirect cookie)",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
                                 "type": "string"
                             }
                         }
+                    },
+                    "307": {
+                        "description": "Back to the page the sign-in started from (oauth_redirect cookie), with success=1 or error=\u003ccode\u003e: access_denied, missing_code, invalid_state, rate_limited (with retryAfterSec), failed_to_exchange_token, invalid_token_response, failed_to_get_user_info, failed_to_link_account, failed_to_create_user, database_error, failed_to_generate_token"
                     },
                     "400": {
                         "description": "error: Invalid request",
@@ -518,6 +588,13 @@ const docTemplate = `{
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        }
+                    },
+                    "429": {
+                        "description": "error, code RATE_LIMITED, retryAfterSec (no valid oauth_redirect cookie)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     },
                     "500": {
