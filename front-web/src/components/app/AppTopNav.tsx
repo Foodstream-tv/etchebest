@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  ChevronDown,
   Search,
   Video,
   X,
@@ -432,7 +431,7 @@ export default function AppTopNav() {
               <Link
                 href="/profile"
                 aria-label={t("nav.openProfileAria")}
-                className="group flex items-center gap-2 rounded-full px-2 py-1 transition hover:bg-gray-100 dark:hover:bg-white/10"
+                className="group flex items-center rounded-full p-1 transition hover:bg-gray-100 dark:hover:bg-white/10"
                 title={t("nav.myProfile")}
               >
                 <div className="relative h-10 w-10 overflow-hidden rounded-full ring-1 ring-black/10 transition group-hover:ring-orange-500/40 dark:ring-white/10">
@@ -461,11 +460,6 @@ export default function AppTopNav() {
                     </div>
                   )}
                 </div>
-
-                <ChevronDown
-                  className="h-4 w-4 text-gray-500 transition group-hover:text-orange-500"
-                  aria-hidden="true"
-                />
               </Link>
             )}
           </div>
