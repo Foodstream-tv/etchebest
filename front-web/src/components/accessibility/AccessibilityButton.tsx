@@ -87,15 +87,15 @@ export default function AccessibilityButton({ variant = "nav" }: Props) {
         aria-label={t("a11y.open")}
         title={t("a11y.open")}
         className={cx(
-          "inline-flex h-10 items-center justify-center gap-2 rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 active:scale-95 dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white",
+          // An icon only: the label is read by screen readers and shown as a tooltip.
+          "inline-flex items-center justify-center rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 active:scale-95 dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white",
           // `relative` must not be set on the floating one: it would override `fixed` and leave the button in the page flow.
-          variant === "nav" && "relative px-3",
+          variant === "nav" && "relative h-11 w-11",
           variant === "floating" &&
-            "fixed bottom-5 right-5 z-40 h-12 border border-black/10 bg-white px-4 shadow-lg dark:border-white/15 dark:bg-neutral-900"
+            "fixed bottom-5 right-5 z-40 h-12 w-12 border border-black/10 bg-white shadow-lg dark:border-white/15 dark:bg-neutral-900"
         )}
       >
         <Glasses className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <span className="text-sm font-semibold">{t("a11y.open")}</span>
         {isCustomized ? (
           <span
             aria-hidden="true"
