@@ -1,4 +1,4 @@
-import { buildScheduledAt, defaultSchedule, isFutureSchedule, parseSchedule, toDateString, toTimeString } from '../studioSchedule';
+import { buildScheduledAt, defaultSchedule, isFutureSchedule, isSchedulable, parseSchedule, toDateString, toTimeString } from '../studioSchedule';
 
 describe('studioSchedule', () => {
     it('formats local date and time like the web inputs', () => {
@@ -46,5 +46,13 @@ describe('studioSchedule', () => {
         expect(isFutureSchedule('2026-10-15', '14:01', now)).toBe(false); // exactly 60 s ahead
         expect(isFutureSchedule('2026-10-15', '14:02', now)).toBe(true);
         expect(isFutureSchedule('2026-10-14', '23:00', now)).toBe(false);
+    });
+
+    it('accepts a slot within the coming year only', () => {
+        const now = new Date(2026, 9, 15, 14, 0, 0);
+        expect(isSchedulable('2026-10-15', '14:02', now)).toBe(true);
+        expect(isSchedulable('2027-10-14', '14:00', now)).toBe(true);
+        expect(isSchedulable('2027-10-16', '14:00', now)).toBe(false);
+        expect(isSchedulable('2026-10-15', '13:00', now)).toBe(false);
     });
 });

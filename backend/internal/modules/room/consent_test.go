@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // consentFixture stores a scheduled live (recorded or not) with the host only.
@@ -184,13 +185,15 @@ func TestCreatingALiveCanDisableTheReplay(t *testing.T) {
 	r.Use(func(c *gin.Context) { c.Set("userId", "chef") })
 	r.POST("/rooms", CreateNewRoom(db))
 
+	// A date ahead, within the year a live can be scheduled in.
+	at := time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339)
 	for name, c := range map[string]struct {
 		body     string
 		disabled bool
 	}{
-		"absent": {`{"name":"Tarte","status":"scheduled","scheduledAt":"2031-01-01T10:00:00Z"}`, false},
-		"true":   {`{"name":"Tarte","status":"scheduled","scheduledAt":"2031-01-01T10:00:00Z","recordReplay":true}`, false},
-		"false":  {`{"name":"Tarte","status":"scheduled","scheduledAt":"2031-01-01T10:00:00Z","recordReplay":false}`, true},
+		"absent": {`{"name":"Tarte","status":"scheduled","scheduledAt":"` + at + `"}`, false},
+		"true":   {`{"name":"Tarte","status":"scheduled","scheduledAt":"` + at + `","recordReplay":true}`, false},
+		"false":  {`{"name":"Tarte","status":"scheduled","scheduledAt":"` + at + `","recordReplay":false}`, true},
 	} {
 		db.Exec("DELETE FROM lives")
 		w := httptest.NewRecorder()

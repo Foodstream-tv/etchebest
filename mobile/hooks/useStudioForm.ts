@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { type PickedImage } from '@/services/studio';
 import { appendHint, EMPTY_RECIPE, type RecipeForm } from '@/utils/studioRecipe';
-import { defaultSchedule, isFutureSchedule } from '@/utils/studioSchedule';
+import { defaultSchedule, isSchedulable } from '@/utils/studioSchedule';
 import { LIVE_TAGS_MAX, validateTitle, type TitleError } from '@/utils/webrtcParams';
 
 export type StudioStep = 1 | 2 | 3;
@@ -101,7 +101,7 @@ export function useStudioForm() {
     }, []);
 
     const titleError: TitleError = useMemo(() => validateTitle(form.title), [form.title]);
-    const hasValidSchedule = isFutureSchedule(form.date, form.time);
+    const hasValidSchedule = isSchedulable(form.date, form.time);
 
     return {
         step,

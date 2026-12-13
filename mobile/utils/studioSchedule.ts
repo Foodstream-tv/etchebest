@@ -53,3 +53,12 @@ export function isFutureSchedule(date: string, time: string, now: Date = new Dat
     const parsed = parseSchedule(date, time);
     return parsed !== null && parsed.getTime() > now.getTime() + SCHEDULE_MARGIN_MS;
 }
+
+/** A live is scheduled within the coming year at most (the server refuses later dates). */
+export const SCHEDULE_MAX_AHEAD_MS = 365 * 24 * 60 * 60_000;
+
+/** A slot the server accepts: in the future, and within SCHEDULE_MAX_AHEAD_MS. */
+export function isSchedulable(date: string, time: string, now: Date = new Date()): boolean {
+    const parsed = parseSchedule(date, time);
+    return isFutureSchedule(date, time, now) && parsed !== null && parsed.getTime() <= now.getTime() + SCHEDULE_MAX_AHEAD_MS;
+}

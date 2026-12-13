@@ -132,6 +132,10 @@ func main() {
 	}
 	// Before the HLS janitor: it would delete the recordings of interrupted lives as orphans.
 	room.ReconcileOnBoot(db)
+	// After the reconciliation, which ends the lives a restart interrupted: they would count as active.
+	if err := live.EnsureActiveLiveIndex(db); err != nil {
+		log.Printf("[LIVE] one-active-live index not created (a user still holds several active lives?): %v", err)
+	}
 	room.StartScheduledLivesJanitor(context.Background(), db, 10*time.Minute)
 	audit.StartPurgeLoop(context.Background(), db, 24*time.Hour)
 	hls.StartJanitor(context.Background())

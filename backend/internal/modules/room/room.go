@@ -452,6 +452,11 @@ func resolveOrCreateTag(db *gorm.DB, tagName string) (tagModule.Tag, error) {
 	}
 	tag = tagModule.Tag{Name: cleanName, Slug: slug, IsActive: true}
 	if err := db.Create(&tag).Error; err != nil {
+		// Another request created it in between (a double click with a new tag): use that one.
+		var existing tagModule.Tag
+		if db.Where("slug = ?", slug).First(&existing).Error == nil {
+			return existing, nil
+		}
 		return tagModule.Tag{}, err
 	}
 	return tag, nil
@@ -497,15 +502,45 @@ func liveStatus(status string) (string, *time.Time) {
 	return status, nil
 }
 
+// activeLiveConflictMessage is matched by the web and mobile Studios, which then offer to end that live.
+const activeLiveConflictMessage = "you already have an active or scheduled live"
+
+// writeActiveLiveConflict answers 409 with the user's running or scheduled live, so that the client can go back
+// to it or end it. existing is nil when that live is already gone (ended between the two requests).
+func writeActiveLiveConflict(c *gin.Context, existing *liveModule.Live) {
+	body := gin.H{"error": activeLiveConflictMessage, "code": "LIVE_ALREADY_ACTIVE"}
+	if existing != nil {
+		body["roomId"] = existing.RoomID
+		body["liveId"] = existing.ID
+		body["status"] = existing.Status
+	}
+	c.JSON(http.StatusConflict, body)
+}
+
+// activeLiveOf returns the user's running or scheduled live, nil if there is none.
+func activeLiveOf(db *gorm.DB, userID string) (*liveModule.Live, error) {
+	var existing liveModule.Live
+	err := db.Where("user_id = ? AND status IN ?", userID, []string{"live", "scheduled"}).
+		Order("created_at DESC").First(&existing).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &existing, nil
+}
+
 func CreateNewRoom(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req Request
 		if err := c.BindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "room name is required"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 			return
 		}
-		if !validThumbnailURL(req.ThumbnailURL) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid thumbnail URL"})
+		scheduledAt, err := validateCreateRequest(&req, time.Now())
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 
@@ -516,35 +551,25 @@ func CreateNewRoom(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
-		var existingLive liveModule.Live
-		if err := db.Where("user_id = ? AND status IN ?", currentUser.ID, []string{"live", "scheduled"}).
-			First(&existingLive).Error; err == nil {
-			c.JSON(http.StatusConflict, gin.H{"error": "you already have an active or scheduled live"})
-			return
+		// Checked first for a clear answer; the unique index on active lives settles two requests that pass it
+		// together. A draft is not an active live: it is saved whatever the user is running.
+		if req.Status != "draft" {
+			existing, err := activeLiveOf(db, currentUser.ID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to check the active live"})
+				return
+			}
+			if existing != nil {
+				writeActiveLiveConflict(c, existing)
+				return
+			}
 		}
 
-		room := Room{
-			ID:              uuid.New().String(),
-			Name:            req.Name,
-			Host:            currentUserId,
-			Participants:    pq.StringArray{currentUserId},
-			Viewers:         0,
-			MaxParticipants: maxCoStreamers,
-		}
-		if err := CreateRoom(db, &room); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create room"})
-			return
-		}
-
+		// Tags are shared and can be reused: they are created outside the transaction, so that one being added at the
+		// same time by someone else does not abort it.
 		resolvedTags, err := resolveTags(db, req.Tags)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create tag"})
-			return
-		}
-
-		scheduledAt, err := parseScheduledAt(req.ScheduledAt)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid scheduledAt format"})
 			return
 		}
 
@@ -560,6 +585,14 @@ func CreateNewRoom(db *gorm.DB) gin.HandlerFunc {
 			title = req.Name
 		}
 
+		room := Room{
+			ID:              uuid.New().String(),
+			Name:            req.Name,
+			Host:            currentUserId,
+			Participants:    pq.StringArray{currentUserId},
+			Viewers:         0,
+			MaxParticipants: maxCoStreamers,
+		}
 		newLive := liveModule.Live{
 			RoomID:         room.ID,
 			Title:          title,
@@ -577,7 +610,19 @@ func CreateNewRoom(db *gorm.DB) gin.HandlerFunc {
 			ScheduledAt:    scheduledAt,
 			ReplayDisabled: req.RecordReplay != nil && !*req.RecordReplay,
 		}
-		if err := db.Create(&newLive).Error; err != nil {
+		// The room and its live are written together: a failure leaves neither behind.
+		err = db.Transaction(func(tx *gorm.DB) error {
+			if err := CreateRoom(tx, &room); err != nil {
+				return err
+			}
+			return tx.Create(&newLive).Error
+		})
+		if liveModule.IsActiveLiveConflict(err) {
+			existing, _ := activeLiveOf(db, currentUser.ID)
+			writeActiveLiveConflict(c, existing)
+			return
+		}
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create live"})
 			return
 		}
