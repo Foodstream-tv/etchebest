@@ -48,10 +48,18 @@ function openSchedule(view: View) {
 }
 
 /** Sets a far-future slot so the schedule is always valid, whatever time the test runs at. */
+/** Tomorrow at 09:30: ahead, and within the year a live can be scheduled in. */
+function futureSlot(): Date {
+    const slot = new Date();
+    slot.setDate(slot.getDate() + 1);
+    slot.setHours(9, 30, 0, 0);
+    return slot;
+}
+
 function pickFutureSlot(view: View) {
     openSchedule(view);
-    fireEvent(view.getByTestId('schedule-date'), 'onChange', {}, new Date(2030, 4, 12, 9, 30));
-    fireEvent(view.getByTestId('schedule-time'), 'onChange', {}, new Date(2030, 4, 12, 9, 30));
+    fireEvent(view.getByTestId('schedule-date'), 'onChange', {}, futureSlot());
+    fireEvent(view.getByTestId('schedule-time'), 'onChange', {}, futureSlot());
 }
 
 beforeEach(() => {
@@ -702,7 +710,7 @@ describe('StudioScreen - schedule', () => {
                 title: 'Brunch du dimanche',
                 durationMinutes: 45,
                 level: 'Débutant',
-                scheduledAt: new Date(2030, 4, 12, 9, 30).toISOString(),
+                scheduledAt: futureSlot().toISOString(),
             })
         );
         expect(router.push).not.toHaveBeenCalled();

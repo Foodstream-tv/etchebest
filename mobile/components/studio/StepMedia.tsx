@@ -45,7 +45,7 @@ export default function StepMedia({ form, onChange, onDuration, scheduleInvalid,
                 <Rise style={styles.field} testID="schedule-panel">
                     <Text style={styles.scheduleHint}>{t('studio.broadcast.scheduleHint')}</Text>
                     <DateTimeFields date={form.date} time={form.time} onChange={(next) => onChange(next)} invalid={scheduleInvalid} />
-                    {scheduleInvalid ? <Notice tone="error" testID="schedule-invalid">{t('studio.go.scheduleInPast')}</Notice> : null}
+                    {scheduleInvalid ? <Notice tone="error" testID="schedule-invalid">{t('studio.go.scheduleOutOfRange')}</Notice> : null}
                 </Rise>
             ) : null}
 

@@ -57,6 +57,9 @@ type MarmitonRecipe = {
   utensils?: string[];
 };
 
+// A scheduled live starts within the coming year (the server refuses later dates).
+const SCHEDULE_MAX_AHEAD_MS = 365 * 24 * 60 * 60 * 1000;
+
 export default function StudioPage() {
   const { token, user, ready } = useAuth();
   const router = useRouter();
@@ -507,11 +510,17 @@ export default function StudioPage() {
   const createRoom = async (mode: "draft" | "scheduled" | "live") => {
     if (!token) throw new Error("Missing token");
 
-    const payload = await buildPayload(mode);
-
-    if (mode === "scheduled" && !payload.scheduledAt) {
-      throw new Error("Choisis une date et une heure pour planifier.");
+    // Checked before buildPayload, which uploads the thumbnail. The server takes a date up to a year ahead.
+    if (mode === "scheduled") {
+      const scheduledAt = buildScheduledAt();
+      if (!scheduledAt) throw new Error(t("studio.broadcast.scheduleMissing"));
+      const startsIn = new Date(scheduledAt).getTime() - Date.now();
+      if (startsIn <= 60_000 || startsIn > SCHEDULE_MAX_AHEAD_MS) {
+        throw new Error(t("studio.broadcast.scheduleOutOfRange"));
+      }
     }
+
+    const payload = await buildPayload(mode);
 
     const res = await apiFetch<CreateRoomRes>("/rooms", {
       method: "POST",
