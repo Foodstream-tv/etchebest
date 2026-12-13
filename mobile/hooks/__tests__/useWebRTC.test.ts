@@ -944,6 +944,7 @@ describe('classifyError', () => {
         [{ name: 'NotFoundError', message: 'x' }, 'device'],
         [{ name: 'UnauthorizedError', message: 'x' }, 'unauthorized'],
         [{ status: 409, message: 'x' }, 'conflict'],
+        [{ status: 429, message: 'too many requests, try again later' }, 'rateLimited'],
         [new Error('boom'), 'generic'],
     ])('%j -> %s', (err, code) => {
         expect(classifyError(err, 'fallback').code).toBe(code);

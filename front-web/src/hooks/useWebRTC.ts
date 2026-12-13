@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
+import { useI18n } from "@/i18n/LanguageContext";
 import {
   isRecordingConsentRequired,
   createRoom,
@@ -59,6 +61,7 @@ interface UseWebRTCReturn {
 }
 
 export function useWebRTC(token?: string): UseWebRTCReturn {
+  const { t } = useI18n();
   const [state, setState] = useState<StreamingState>("idle");
   const [roomId, setRoomId] = useState<string | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -761,7 +764,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
         startRenegotiationPolling(newRoomId);
         void setupWebSocketListener(newRoomId);
       } catch (err) {
-        setError((err instanceof Error && err.message) || "Failed to start live");
+        setError(rateLimitedMessage(err, t) ?? ((err instanceof Error && err.message) || "Failed to start live"));
         setState("error");
       }
     },
@@ -773,6 +776,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
       resetStateForStart,
       setupWebSocketListener,
       startRenegotiationPolling,
+      t,
     ]
   );
 
@@ -794,7 +798,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
         startRenegotiationPolling(existingRoomId);
         void setupWebSocketListener(existingRoomId);
       } catch (err) {
-        setError((err instanceof Error && err.message) || "Failed to host stream");
+        setError(rateLimitedMessage(err, t) ?? ((err instanceof Error && err.message) || "Failed to host stream"));
         setState("error");
       }
     },
@@ -806,6 +810,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
       resetStateForStart,
       setupWebSocketListener,
       startRenegotiationPolling,
+      t,
     ]
   );
 
@@ -845,7 +850,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
         void setupWebSocketListener(targetRoomId);
         return "joined";
       } catch (err) {
-        setError((err instanceof Error && err.message) || "Failed to join stream");
+        setError(rateLimitedMessage(err, t) ?? ((err instanceof Error && err.message) || "Failed to join stream"));
         setState("error");
         return "joined";
       }
@@ -858,6 +863,7 @@ export function useWebRTC(token?: string): UseWebRTCReturn {
       resetStateForStart,
       setupWebSocketListener,
       startRenegotiationPolling,
+      t,
     ]
   );
 

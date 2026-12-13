@@ -398,6 +398,7 @@ const sharedEn = {
     "watch.room.chatInputAria": "Write a message in chat",
     "watch.room.chatSend": "Send",
     "watch.room.chatSending": "Sending...",
+    "watch.room.chatSendError": "Message not sent. Try again.",
     "watch.room.chatEmpty": "Welcome to the chat! Be the first to say hello.",
     "watch.room.chatNoMessages": "No messages yet.",
     "watch.room.signInToChat": "Sign in to participate in the chat.",

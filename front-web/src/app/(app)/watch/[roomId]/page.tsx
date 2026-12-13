@@ -42,6 +42,7 @@ import { getLiveByRoomId, type LiveDTO } from "@/lib/lives";
 import { useI18n } from "@/i18n/LanguageContext";
 import { usePolling } from "@/lib/usePolling";
 import { mergeChatMessages } from "@/lib/chatMessages";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 
 type PlayerMode = "native" | "hlsjs" | "unsupported";
 
@@ -102,6 +103,8 @@ export default function WatchRoomPage() {
   const [isLiked, setIsLiked] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  // Why the last message was not sent, under the chat input.
+  const [sendError, setSendError] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
   const isHost = useMemo(() => {
@@ -473,12 +476,14 @@ export default function WatchRoomPage() {
 
     setMessage("");
     setSending(true);
+    setSendError(null);
     stickToBottomRef.current = true;
 
     try {
       await postChatMessage(roomId, trimmed, token);
       await fetchChat();
-    } catch {
+    } catch (err) {
+      setSendError(rateLimitedMessage(err, t) ?? t("watch.room.chatSendError"));
       setMessage(trimmed);
     } finally {
       setSending(false);
@@ -952,6 +957,12 @@ export default function WatchRoomPage() {
                           disabled={sending}
                           maxLength={MAX_MSG}
                         />
+
+                        {sendError ? (
+                          <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-300">
+                            {sendError}
+                          </p>
+                        ) : null}
 
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-xs text-gray-400">

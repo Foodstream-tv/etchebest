@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/useAuth";
 import { apiFetch } from "@/lib/api";
+import { rateLimitedMessage } from "@/lib/rateLimit";
 import { parseIngredient } from "@/lib/ingredient";
 import type { LiveDTO } from "@/lib/lives";
 import HomeFooter from "@/components/home/HomeFooter";
@@ -521,6 +522,10 @@ export default function StudioPage() {
     return res.roomId;
   };
 
+  // A refusal for the upload or room-creation limit says how long to wait; anything else shows its own message.
+  const submitErrorMessage = (e: unknown): string =>
+    rateLimitedMessage(e, t) ?? ((e instanceof Error && e.message) || "Erreur");
+
   const onSaveDraft = async () => {
     try {
       setError(null);
@@ -529,7 +534,7 @@ export default function StudioPage() {
       setStatus("idle");
     } catch (e) {
       setStatus("error");
-      setError((e instanceof Error && e.message) || "Erreur");
+      setError(submitErrorMessage(e));
     }
   };
 
@@ -542,7 +547,7 @@ export default function StudioPage() {
       router.push(`/broadcast/${encodeURIComponent(id)}?mode=host`);
     } catch (e) {
       setStatus("error");
-      setError((e instanceof Error && e.message) || "Erreur");
+      setError(submitErrorMessage(e));
     }
   };
 
@@ -559,7 +564,7 @@ export default function StudioPage() {
       router.push(`/broadcast/${encodeURIComponent(id)}?mode=host`);
     } catch (e) {
       setStatus("error");
-      setError((e instanceof Error && e.message) || "Erreur");
+      setError(submitErrorMessage(e));
     }
   };
 

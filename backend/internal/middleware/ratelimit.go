@@ -157,6 +157,16 @@ func (l *RateLimiter) HandlerWithRefusal(refuse Refusal) gin.HandlerFunc {
 	}
 }
 
+// ByUser counts per signed-in account (the userId the authentication middleware set), whatever address it comes
+// from: behind the authentication, the account is the unit, and several people behind one address do not share a
+// limit. Without a user the rule does not apply (such a request is refused before the handler anyway).
+func ByUser(c *gin.Context) string {
+	if id := c.GetString("userId"); id != "" {
+		return "user:" + id
+	}
+	return ""
+}
+
 // ByIP counts per client address (see the trusted proxies set at start-up: behind a proxy the address is the
 // client's only if the proxy is trusted, and it cannot be forged by a header otherwise). An IPv6 client holds a
 // whole /64 at least, so its address is counted as that network: changing the last 64 bits is not a new source.

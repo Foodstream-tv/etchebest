@@ -141,7 +141,7 @@ func main() {
 
 	routes.Routes(r, db, jwtKey, stunServerURL, webrtcIP)
 
-	srv := &http.Server{Addr: ":" + port, Handler: r, ReadHeaderTimeout: 10 * time.Second}
+	srv := httpx.NewServer(":"+port, r, httpx.DefaultServerTimeouts)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go func() {

@@ -79,3 +79,40 @@ func newAuthRateLimits() authRateLimits {
 		googleBrowser: google.HandlerWithRefusal(auth.GoogleCallbackRateLimited),
 	}
 }
+
+// apiRateLimits are the limits of the signed-in routes that cost the server something each time (a WebRTC
+// negotiation, a candidate held in memory, a message stored and broadcast, a file written) or that could be
+// repeated to annoy others (reserving and cancelling a place, kicking). They count per account. They are set well
+// above what the apps do: the mobile app polls for a renegotiation every 1.2 s (50 a minute), a connection sends a
+// few dozen ICE candidates, so a user with the app open on two devices stays far below them; only a script does not.
+// What gives something back (cancelling a reservation, leaving a room) has its own count: using up the budget of
+// the action it undoes never stops a user from releasing what they hold.
+type apiRateLimits struct {
+	poll, answer, ice, join, wsTicket, reserve, cancelReserve, createRoom, kick, leave, chat, upload gin.HandlerFunc
+}
+
+func newAPIRateLimits() apiRateLimits {
+	scale := 1
+	if auth.IsDevMode() {
+		scale = 10
+	}
+	perUser := func(name string, limit int, window time.Duration) gin.HandlerFunc {
+		return middleware.RateLimit(middleware.RateRule{Name: name, Limit: limit * scale, Window: window, Key: middleware.ByUser})
+	}
+	const minute = time.Minute
+
+	return apiRateLimits{
+		poll:          perUser("webrtc-poll", 150, minute),
+		answer:        perUser("webrtc-answer", 60, minute),
+		ice:           perUser("webrtc-ice", 200, minute),
+		join:          perUser("webrtc-join", 30, minute),
+		wsTicket:      perUser("webrtc-ws-ticket", 30, minute),
+		reserve:       perUser("room-reserve", 30, 10*minute),
+		cancelReserve: perUser("room-reserve-cancel", 60, 10*minute),
+		createRoom:    perUser("room-create", 20, 60*minute),
+		kick:          perUser("room-kick", 60, minute),
+		leave:         perUser("room-leave", 60, minute),
+		chat:          perUser("chat-message", 30, minute),
+		upload:        perUser("upload-image", 30, 60*minute),
+	}
+}

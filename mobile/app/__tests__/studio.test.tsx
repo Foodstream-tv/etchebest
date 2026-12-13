@@ -596,6 +596,20 @@ describe('StudioScreen - go live now', () => {
         expect(router.push).not.toHaveBeenCalled();
     });
 
+    it('says how long to wait when the upload is refused for its rate limit', async () => {
+        mockedPicker.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', mimeType: 'image/jpeg' }] });
+        mockedUpload.mockRejectedValue(new ApiError('too many requests', 429, { code: 'RATE_LIMITED', retryAfterSec: 1800 }));
+        const view = await ready();
+        await act(async () => {
+            fireEvent.press(view.getByTestId('thumbnail-choose'));
+        });
+        await act(async () => {
+            fireEvent.press(view.getByTestId('go-live'));
+        });
+        expect(view.getByText('Trop de tentatives. Réessayez dans 30 minutes.')).toBeTruthy();
+        expect(router.push).not.toHaveBeenCalled();
+    });
+
     it('goes back to step 1 with the title error when the title is missing', async () => {
         const view = await renderStudio();
         goTo(view, 3);
@@ -711,6 +725,21 @@ describe('StudioScreen - schedule', () => {
         });
         expect(mockedUpload).toHaveBeenCalledTimes(1);
         expect(mockedSchedule).toHaveBeenCalledWith(expect.objectContaining({ thumbnailUrl: '/api/uploads/thumb.jpg' }));
+    });
+
+    it('says how long to wait when the upload before scheduling is refused for its rate limit', async () => {
+        mockedPicker.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', mimeType: 'image/jpeg' }] });
+        mockedUpload.mockRejectedValue(new ApiError('too many requests', 429, { code: 'RATE_LIMITED', retryAfterSec: 60 }));
+        const view = await ready();
+        pickFutureSlot(view);
+        await act(async () => {
+            fireEvent.press(view.getByTestId('thumbnail-choose'));
+        });
+        await act(async () => {
+            fireEvent.press(view.getByTestId('schedule-live'));
+        });
+        expect(view.getByText('Trop de tentatives. Réessayez dans 1 minute.')).toBeTruthy();
+        expect(mockedSchedule).not.toHaveBeenCalled();
     });
 
     it('refuses a slot in the past', async () => {
