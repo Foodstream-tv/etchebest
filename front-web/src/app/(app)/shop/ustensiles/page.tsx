@@ -96,7 +96,7 @@ export default function UstensilesPage() {
   return (
     <main
       id="main-content"
-      className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-8 py-8 md:px-6 lg:px-8"
     >
       <Link
         href="/shop"

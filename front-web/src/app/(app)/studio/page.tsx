@@ -602,7 +602,7 @@ export default function StudioPage() {
         <div
           role="status"
           aria-live="polite"
-          className="mx-auto w-full max-w-7xl px-6 py-10"
+          className="mx-auto w-full max-w-7xl py-10 md:px-6"
         >
           {t("common.loading")}
         </div>
@@ -614,10 +614,10 @@ export default function StudioPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-10">
+      <div className="mx-auto w-full max-w-7xl py-2 md:px-6 md:py-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* Main Form Column */}
-          <section className="rounded-[32px] border border-black/8 bg-white/72 p-5 text-gray-900 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md md:p-7 dark:border-white/10 dark:bg-[#1f1712]/60 dark:text-gray-100 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+          <section className="rounded-[32px] border border-black/8 bg-white/72 p-4 sm:p-5 text-gray-900 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md md:p-7 dark:border-white/10 dark:bg-[#1f1712]/60 dark:text-gray-100 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
             {/* Header */}
             <div className="mb-6 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -654,7 +654,7 @@ export default function StudioPage() {
                       key={item.step}
                       type="button"
                       onClick={() => setActiveStep(item.step)}
-                      className={`flex flex-col items-center sm:items-start rounded-xl px-2.5 py-2 sm:px-3 sm:py-2.5 max-md:min-h-11 text-left transition ${
+                      className={`flex flex-col items-center justify-center sm:items-start rounded-xl px-1.5 py-2 sm:px-3 sm:py-2.5 max-md:min-h-11 text-center sm:text-left transition ${
                         isCurrent
                           ? "bg-orange-500 text-[#1a0f05] shadow-sm"
                           : isDone
@@ -662,7 +662,8 @@ export default function StudioPage() {
                           : "text-gray-500 hover:bg-black/[0.03] dark:text-white/50 dark:hover:bg-white/5"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 w-full">
+                      {/* On a phone the number sits above the label, which wraps rather than being cut. */}
+                      <div className="flex w-full flex-col items-center gap-1 sm:flex-row sm:gap-1.5">
                         {isDone ? (
                           <Check className="h-4 w-4 shrink-0" />
                         ) : (
@@ -676,7 +677,7 @@ export default function StudioPage() {
                             {item.step}
                           </span>
                         )}
-                        <span className="text-xs sm:text-sm font-bold truncate">
+                        <span className="text-xs font-bold leading-tight break-words hyphens-auto sm:truncate sm:text-sm">
                           {item.label}
                         </span>
                       </div>
@@ -690,7 +691,7 @@ export default function StudioPage() {
             {activeStep === 1 && (
               <div key="step-1" className="fs-rise space-y-6">
                 {/* Marmiton Import Option - PROMINENT AT TOP */}
-                <div className="rounded-[28px] border-2 border-dashed border-orange-500/35 bg-gradient-to-br from-orange-500/[0.06] to-transparent p-5 dark:border-orange-500/30 dark:from-orange-500/[0.08]">
+                <div className="rounded-[28px] border-2 border-dashed border-orange-500/35 bg-gradient-to-br from-orange-500/[0.06] to-transparent p-3.5 sm:p-5 dark:border-orange-500/30 dark:from-orange-500/[0.08]">
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <div className="grid h-8 w-8 place-items-center rounded-xl bg-orange-500 text-[#1a0f05] shadow-sm">
@@ -859,7 +860,7 @@ export default function StudioPage() {
                 <div className="grid grid-cols-1 gap-5">
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <Field label={t("studio.recipe.prepTime")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
                       <NumberStepper
                       value={prepTime}
                       onChange={setPrepTime}
@@ -872,7 +873,7 @@ export default function StudioPage() {
                   </Field>
 
                   <Field label={t("studio.recipe.restTime")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
                       <NumberStepper
                       value={restTime}
                       onChange={setRestTime}
@@ -886,7 +887,7 @@ export default function StudioPage() {
                 </div>
 
                 <Field label={t("studio.recipe.cookTime")}>
-                  <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
+                  <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60 flex items-center justify-center">
                     <NumberStepper
                       value={cookingTimer}
                       onChange={setCookingTimer}
@@ -993,7 +994,7 @@ export default function StudioPage() {
                 </Field>
 
                 {/* Recipe Details Card */}
-                <div className="rounded-[28px] border border-orange-500/25 bg-orange-500/[0.02] p-5 dark:border-orange-500/20 space-y-5">
+                <div className="rounded-[28px] border border-orange-500/25 bg-orange-500/[0.02] p-3.5 sm:p-5 dark:border-orange-500/20 space-y-5">
                   <div className="flex items-center gap-2">
                     <Plus className="h-5 w-5 text-orange-500" />
                     <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -1003,14 +1004,15 @@ export default function StudioPage() {
 
                   {/* Ingredients Section */}
                   <Field label={t("studio.recipe.ingredients")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
-                      <div className="flex gap-2">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
+                      {/* On a phone the name has the whole line; the quantity and the add button share the next. */}
+                      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                         <input
                           aria-label={t("studio.recipe.ingredients")}
                           value={newIngName}
                           onChange={(e) => setNewIngName(e.target.value)}
                           placeholder={t("studio.recipe.ingNamePlaceholder")}
-                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="min-w-0 basis-full rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 sm:basis-auto sm:flex-1 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1023,7 +1025,7 @@ export default function StudioPage() {
                           value={newIngQty}
                           onChange={(e) => setNewIngQty(e.target.value)}
                           placeholder={t("studio.recipe.ingQtyPlaceholder")}
-                          className="w-28 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
+                          className="min-w-0 flex-1 rounded-xl border border-black/8 bg-white px-3 py-2 max-md:min-h-11 text-sm sm:w-28 sm:flex-none outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-300/30 dark:border-white/10 dark:bg-[#1f1712]/80 dark:text-white"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
@@ -1069,7 +1071,7 @@ export default function StudioPage() {
 
                   {/* Preparation Steps Section */}
                   <Field label={t("studio.recipe.steps")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
                       {prepSteps.length > 0 && (
                         <div className="mb-3 flex items-center gap-2 rounded-xl bg-orange-500/[0.07] px-3 py-2 text-xs text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
                           <span>💡</span>
@@ -1171,7 +1173,7 @@ export default function StudioPage() {
 
                   {/* Utensils Section */}
                   <Field label={t("studio.recipe.utensils")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
                       <div className="flex gap-2">
                         <div className="fs-field flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-black/8 bg-white px-3 focus-within:border-orange-400 dark:border-white/10 dark:bg-[#1f1712]/80">
                           {/* pictogram of what is being typed; remounts (and pops) when it changes */}
@@ -1303,7 +1305,7 @@ export default function StudioPage() {
 
                   {/* Plating Steps Section */}
                   <Field label={t("studio.recipe.plating")}>
-                    <div className="rounded-2xl border border-black/8 bg-white/80 p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
+                    <div className="rounded-2xl border border-black/8 bg-white/80 p-3 sm:p-4 dark:border-white/10 dark:bg-[#1f1712]/60">
                       <div className="flex gap-2">
                         <input
                           aria-label={t("studio.recipe.plating")}

@@ -565,7 +565,7 @@ export default function WatchRoomPage() {
           onCancel={() => setConsentOpen(false)}
         />
       ) : null}
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl py-6 md:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Link
