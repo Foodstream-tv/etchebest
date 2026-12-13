@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { AlarmClock, CalendarClock, CalendarPlus, Download, Radio, X } from "lucide-react";
 
@@ -88,6 +88,24 @@ export default function ScheduledLiveToast() {
     return () => window.clearInterval(interval);
   }, [scheduledLive]);
 
+  // Publishes where the reminder ends, as --live-reminder-bottom on <html>: on narrow screens the notification
+  // stack (NotificationProvider) starts below it instead of covering it. Cleared when the reminder goes away.
+  const publishBottom = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty("--live-reminder-bottom", `${Math.ceil(el.getBoundingClientRect().bottom)}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    window.addEventListener("resize", publish);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", publish);
+      root.style.removeProperty("--live-reminder-bottom");
+    };
+  }, []);
+
   // Pas de toast sans session, ni sur la page de diffusion :
   // l'utilisateur y est déjà.
   if (!ready || !user?.id || !token) return null;
@@ -141,13 +159,15 @@ export default function ScheduledLiveToast() {
   const calendarOptions = {
     title: scheduledLive.title,
     description: `Mon live Foodstream: ${origin}/broadcast/${encodeURIComponent(scheduledLive.room_id)}?mode=host`,
-    scheduledAt: scheduledLive.scheduled_at || new Date().toISOString(),
+    // The calendar buttons are only shown when the live has a valid date.
+    scheduledAt: scheduledLive.scheduled_at ?? "",
     durationMinutes: 60,
     liveUrl: `${origin}/broadcast/${encodeURIComponent(scheduledLive.room_id)}?mode=host`,
   };
 
   return (
     <div
+      ref={publishBottom}
       role="region"
       aria-label={`${title} : ${message}`}
       tabIndex={0}
@@ -183,31 +203,34 @@ export default function ScheduledLiveToast() {
           </p>
           <p className="mt-0.5 text-sm text-white/85 max-sm:sr-only">{message}</p>
 
-          <div className="mt-3 hidden items-center gap-2 sm:flex" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                const url = getGoogleCalendarUrl(calendarOptions);
-                window.open(url, "_blank", "noopener,noreferrer");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" />
-              <span>{t("notifications.scheduled.agenda")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                downloadIcsFile(calendarOptions);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>.ics</span>
-            </button>
-          </div>
+          {/* Only a live with a valid date can be put in a calendar. */}
+          {time ? (
+            <div className="mt-3 hidden items-center gap-2 sm:flex" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const url = getGoogleCalendarUrl(calendarOptions);
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              >
+                <CalendarPlus className="h-3.5 w-3.5" />
+                <span>{t("notifications.scheduled.agenda")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  downloadIcsFile(calendarOptions);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>.ics</span>
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <button
