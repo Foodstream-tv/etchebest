@@ -38,7 +38,8 @@ export const en: Record<keyof typeof fr, string> = {
   "nav.chefRole": "FoodStream Chef",
   "nav.signin": "Sign in",
   "nav.myProfile": "My profile",
-  "nav.openProfileAria": "Open my profile",
+  "nav.accountMenuAria": "Account menu",
+  "nav.signingOut": "Signing out…",
   "nav.untitledLive": "Untitled live",
 
   // Replays / Rediffusions

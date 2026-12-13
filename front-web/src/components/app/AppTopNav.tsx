@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 
 import AccessibilityButton from "@/components/accessibility/AccessibilityButton";
+import AccountMenu from "@/components/app/AccountMenu";
+import { initialsOf } from "@/components/profile/profileUtils";
 import { globalSearch, type SearchResponse } from "@/lib/search";
-import { useAuth } from "@/lib/useAuth";
+import { useAuth, type User } from "@/lib/useAuth";
 
 import { useI18n } from "@/i18n/LanguageContext";
 
@@ -27,21 +29,12 @@ function cx(...classes: Array<string | false | undefined | null>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function initialsOf(name?: string, email?: string) {
-  return (name || email || "?")
-    .split(" ")
-    .map((part) => part[0]?.toUpperCase())
-    .slice(0, 2)
-    .join("");
-}
-
 export default function AppTopNav() {
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<SearchResponse | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   // Below md the search field is not in the bar: an icon opens it over the bar.
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [failedProfileImage, setFailedProfileImage] = useState(false);
   const [failedSearchImages, setFailedSearchImages] = useState<Set<string>>(
     new Set()
   );
@@ -50,7 +43,19 @@ export default function AppTopNav() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchButtonRef = useRef<HTMLButtonElement | null>(null);
   const pathname = usePathname();
-  const { user, ready, token } = useAuth();
+  const { user, ready, token, signOut } = useAuth();
+  // signOut clears the stored profile before the logout request: the menu keeps the leaving user until the page
+  // reload, instead of the bar showing "Sign in" for the length of the request.
+  const [leavingUser, setLeavingUser] = useState<User | null>(null);
+  const menuUser = user ?? leavingUser;
+
+  const handleSignOut = async () => {
+    setLeavingUser(user);
+    await signOut();
+    // A full page load on purpose: nothing of the signed-out session stays in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/signin?logout=true";
+  };
   const { t } = useI18n();
 
   // Navigating (a result, the back button) closes the search: the bar outlives the page it sits on.
@@ -420,47 +425,21 @@ export default function AppTopNav() {
               {t("nav.studio")}
             </Link>
 
-            {ready && !user ? (
+            {ready && !menuUser ? (
               <Link
                 href="/signin"
                 className="rounded-xl bg-[#ff7a1a] px-4 py-2 text-sm font-bold text-[#1a0f05] shadow-sm hover:bg-[#ea6a0c] transition"
               >
                 {t("nav.signin")}
               </Link>
+            ) : menuUser ? (
+              <AccountMenu user={menuUser} onSignOut={handleSignOut} />
             ) : (
-              <Link
-                href="/profile"
-                aria-label={t("nav.openProfileAria")}
-                className="group flex items-center rounded-full p-1 transition hover:bg-gray-100 dark:hover:bg-white/10"
-                title={t("nav.myProfile")}
-              >
-                <div className="relative h-10 w-10 overflow-hidden rounded-full ring-1 ring-black/10 transition group-hover:ring-orange-500/40 dark:ring-white/10">
-                  {!ready ? (
-                    <div
-                      className="h-full w-full animate-pulse bg-gray-200 dark:bg-white/10"
-                      aria-hidden="true"
-                    />
-                  ) : user?.profileImageUrl && !failedProfileImage ? (
-                    <Image
-                      src={user.profileImageUrl}
-                      alt={`Photo de profil de ${
-                        user.username || user.email || "l'utilisateur"
-                      }`}
-                      fill
-                      sizes="40px"
-                      className="object-cover"
-                      onError={() => setFailedProfileImage(true)}
-                    />
-                  ) : (
-                    <div
-                      className="grid h-full w-full place-items-center bg-gray-200 text-sm font-bold text-gray-700 dark:bg-white/10 dark:text-gray-200"
-                      aria-hidden="true"
-                    >
-                      {initialsOf(user?.username, user?.email)}
-                    </div>
-                  )}
-                </div>
-              </Link>
+              // The session is still loading: the place of the avatar and its arrow, so that the bar does not move.
+              <div className="flex items-center gap-1 p-1 pr-2" aria-hidden="true">
+                <div className="h-10 w-10 animate-pulse rounded-full bg-gray-200 dark:bg-white/10" />
+                <div className="h-4 w-4" />
+              </div>
             )}
           </div>
         </div>

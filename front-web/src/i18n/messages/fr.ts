@@ -36,7 +36,8 @@ export const fr = {
   "nav.chefRole": "Chef FoodStream",
   "nav.signin": "Connexion",
   "nav.myProfile": "Mon profil",
-  "nav.openProfileAria": "Ouvrir mon profil",
+  "nav.accountMenuAria": "Menu du compte",
+  "nav.signingOut": "Déconnexion…",
   "nav.untitledLive": "Live sans titre",
 
   // Replays / Rediffusions
