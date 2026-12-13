@@ -89,7 +89,7 @@ export default function ShopPage() {
   return (
     <main
       id="main-content"
-      className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-10"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-10 py-10 md:px-6"
     >
       <section className="relative overflow-hidden rounded-3xl border border-black/10 bg-white p-8 dark:border-white/10 dark:bg-white/[0.04]">
 

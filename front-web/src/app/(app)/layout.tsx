@@ -1,6 +1,7 @@
 import AppTopNav from "@/components/app/AppTopNav";
 import MobileTabBar from "@/components/app/MobileTabBar";
 import PageContainer from "@/components/app/PageContainer";
+import ThemeToggleButton from "@/components/theme/ThemeToggleButton";
 
 export default function AppLayout({
   children,
@@ -14,6 +15,7 @@ export default function AppLayout({
         {children}
       </PageContainer>
       <MobileTabBar />
+      <ThemeToggleButton />
     </>
   );
 }

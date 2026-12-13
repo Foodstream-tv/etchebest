@@ -150,7 +150,7 @@ export default function PublicProfilePage() {
 
   return (
     <main id="main-content" className="min-h-screen">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-6xl py-8 sm:py-10 md:px-6">
         <Link
           href="/watch"
           className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-orange-500 dark:text-gray-300"

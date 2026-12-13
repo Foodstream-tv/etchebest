@@ -315,7 +315,7 @@ export default function ReplayDetailPage() {
           role="status"
           aria-live="polite"
           aria-label={t("replays.loadingVideo")}
-          className="mx-auto w-full max-w-7xl px-6 py-8"
+          className="mx-auto w-full max-w-7xl py-8 md:px-6"
         >
           <div
             aria-hidden="true"
@@ -329,7 +329,7 @@ export default function ReplayDetailPage() {
   if (error || !replay) {
     return (
       <main id="main-content" className="min-h-screen">
-        <div className="mx-auto w-full max-w-7xl px-6 py-8">
+        <div className="mx-auto w-full max-w-7xl py-8 md:px-6">
           <div
             role="alert"
             className="rounded-[30px] border border-red-200 bg-red-50 p-8 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200"
@@ -345,7 +345,7 @@ export default function ReplayDetailPage() {
 
   return (
     <main id="main-content" className="min-h-screen">
-      <div className="mx-auto w-full max-w-7xl px-6 py-8 md:py-10">
+      <div className="mx-auto w-full max-w-7xl py-8 md:px-6 md:py-10">
         <div className="mb-5">
           <Link
             href="/replays"

@@ -121,9 +121,9 @@ export default function WatchListPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto w-full max-w-7xl px-6 py-8 md:py-10">
+      <div className="mx-auto w-full max-w-7xl py-8 md:px-6 md:py-10">
         <div className="space-y-8">
-          <section className="overflow-hidden rounded-[34px] border border-black/8 bg-white/70 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md dark:border-white/10 dark:bg-[#1f1712]/58 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)] md:p-8">
+          <section className="overflow-hidden rounded-[34px] border border-black/8 bg-white/70 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md dark:border-white/10 dark:bg-[#1f1712]/58 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)] md:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 md:text-4xl">
@@ -137,7 +137,8 @@ export default function WatchListPage() {
             </div>
 
             <div className="mt-7 rounded-[28px] border border-black/8 bg-white/75 p-3 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              {/* The filter button sits next to the search; below lg the status tabs take the next line. */}
+              <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
                 <div className="relative min-w-0 flex-1">
                   <Search
                     className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-[#f5ede0]/70"
@@ -154,6 +155,27 @@ export default function WatchListPage() {
                     aria-label={t("watch.searchAria")}
                     type="search"
                     className="h-12 w-full rounded-2xl border border-black/15 bg-white shadow-sm pl-11 pr-4 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-orange-400 focus:ring-2 focus:ring-orange-300/40 dark:border-[#f5ede0]/25 dark:bg-[#f5ede0]/[0.10] dark:text-[#f5ede0] dark:shadow-none dark:placeholder:text-[#f5ede0]/55"
+                  />
+                </div>
+
+                <div className="shrink-0">
+                  <HomeFiltersSelect
+                    iconOnly
+                    label={t("home.hero.filters")}
+                    description={t("home.hero.filtersDescription")}
+                    closeLabel={t("home.hero.closeFilters")}
+                    resetLabel={t("home.hero.resetFilters")}
+                    applyLabel={t("home.hero.applyFilters")}
+                    value={tags}
+                    groups={TAG_GROUPS.map((group) => ({
+                      label: t(group.titleKey),
+                      icon: group.icon,
+                      tags: group.tags,
+                    }))}
+                    onChange={(next) => {
+                      setTags(next);
+                      setPage(1);
+                    }}
                   />
                 </div>
 
@@ -193,26 +215,6 @@ export default function WatchListPage() {
                   })}
                 </div>
 
-                <div className="shrink-0">
-                  <HomeFiltersSelect
-                    iconOnly
-                    label={t("home.hero.filters")}
-                    description={t("home.hero.filtersDescription")}
-                    closeLabel={t("home.hero.closeFilters")}
-                    resetLabel={t("home.hero.resetFilters")}
-                    applyLabel={t("home.hero.applyFilters")}
-                    value={tags}
-                    groups={TAG_GROUPS.map((group) => ({
-                      label: t(group.titleKey),
-                      icon: group.icon,
-                      tags: group.tags,
-                    }))}
-                    onChange={(next) => {
-                      setTags(next);
-                      setPage(1);
-                    }}
-                  />
-                </div>
               </div>
             </div>
           </section>

@@ -282,7 +282,7 @@ export default function ProfilePage() {
 
   return (
     <main id="main-content" className="min-h-screen">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-6xl py-8 sm:py-10 md:px-6">
         <h1 className="font-display mb-6 text-3xl font-semibold tracking-tight text-gray-950 sm:mb-8 sm:text-3xl dark:text-white">
           {t("nav.myProfile")}
         </h1>

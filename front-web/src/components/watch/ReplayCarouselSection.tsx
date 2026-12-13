@@ -80,7 +80,7 @@ export default function ReplayCarouselSection({ title, replays, onDeleteReplay }
               type="button"
               onClick={() => scroll("left")}
               aria-label={t("replays.scrollLeftAria", { title })}
-              className="absolute -left-4 top-[38%] z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur transition hover:bg-black"
+              className="absolute -left-4 top-[38%] z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur transition hover:bg-black pointer-coarse:hidden"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -89,7 +89,7 @@ export default function ReplayCarouselSection({ title, replays, onDeleteReplay }
               type="button"
               onClick={() => scroll("right")}
               aria-label={t("replays.scrollRightAria", { title })}
-              className="absolute -right-4 top-[38%] z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur transition hover:bg-black"
+              className="absolute -right-4 top-[38%] z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur transition hover:bg-black pointer-coarse:hidden"
             >
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>

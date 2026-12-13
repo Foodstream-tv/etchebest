@@ -156,9 +156,9 @@ export default function ReplaysPage() {
 
   return (
     <main id="main-content" className="min-h-screen">
-      <div className="mx-auto w-full max-w-7xl px-6 py-8 md:py-10">
+      <div className="mx-auto w-full max-w-7xl py-8 md:px-6 md:py-10">
         <div className="space-y-8">
-          <section className="overflow-hidden rounded-[34px] border border-black/8 bg-white/70 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md dark:border-white/10 dark:bg-[#1f1712]/58 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)] md:p-8">
+          <section className="overflow-hidden rounded-[34px] border border-black/8 bg-white/70 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.05)] backdrop-blur-md dark:border-white/10 dark:bg-[#1f1712]/58 dark:shadow-[0_20px_60px_rgba(0,0,0,0.35)] md:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
 
@@ -203,7 +203,7 @@ export default function ReplaysPage() {
             </div>
 
             <div className="mt-7 rounded-[28px] border border-black/8 bg-white/75 p-3 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="flex items-center gap-3">
                 <div className="relative min-w-0 flex-1">
                   <Search
                     aria-hidden="true"
