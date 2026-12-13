@@ -57,10 +57,13 @@ export function NotificationProvider({
     <NotificationContext.Provider value={contextValue}>
       {children}
 
+      {/* Below md the scheduled-live reminder (top left) and this stack (top right) are too wide to sit side by
+          side: the stack starts under the reminder's bottom, which ScheduledLiveToast publishes as
+          --live-reminder-bottom. */}
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed right-4 top-20 z-[9999] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-3"
+        className="pointer-events-none fixed right-4 top-20 z-[9999] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-3 max-md:top-[max(5rem,calc(var(--live-reminder-bottom,0px)+0.5rem))]"
       >
         {notifications.map((notification) => {
           const content = (
