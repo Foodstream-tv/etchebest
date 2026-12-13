@@ -119,15 +119,15 @@ export default function ScheduledLiveToast() {
   if (urgency === "upcoming") {
     title = t("notifications.scheduled.upcomingTitle");
     message = t("notifications.scheduled.upcomingDesc", { title: scheduledLive.title, time });
-    icon = <CalendarClock className="h-6 w-6 text-white" aria-hidden="true" />;
+    icon = <CalendarClock className="h-5 w-5 text-white sm:h-6 sm:w-6" aria-hidden="true" />;
   } else if (urgency === "imminent") {
     title = t("notifications.scheduled.imminentTitle");
     message = t("notifications.scheduled.imminentDesc", { title: scheduledLive.title });
-    icon = <AlarmClock className="h-6 w-6 text-white" aria-hidden="true" />;
+    icon = <AlarmClock className="h-5 w-5 text-white sm:h-6 sm:w-6" aria-hidden="true" />;
   } else {
     title = t("notifications.scheduled.overdueTitle");
     message = t("notifications.scheduled.overdueDesc", { title: scheduledLive.title, time });
-    icon = <Radio className="h-6 w-6 text-white" aria-hidden="true" />;
+    icon = <Radio className="h-5 w-5 text-white sm:h-6 sm:w-6" aria-hidden="true" />;
   }
 
   const background =
@@ -153,17 +153,20 @@ export default function ScheduledLiveToast() {
       tabIndex={0}
       onClick={handleOpenStudio}
       onKeyDown={(e) => {
+        // Only the strip itself: a key pressed on one of its buttons (dismiss, calendar) is that button's.
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           handleOpenStudio();
         }
       }}
-      className="fixed left-4 top-20 z-[45] block w-[360px] max-w-[calc(100vw-2rem)] cursor-pointer overflow-hidden rounded-3xl text-white shadow-2xl ring-1 ring-white/15 transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400"
+      className="fixed left-4 top-[4.5rem] z-[45] sm:top-20 block w-[360px] max-w-[calc(100vw-2rem)] cursor-pointer overflow-hidden rounded-3xl text-white shadow-2xl ring-1 ring-white/15 transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400"
       style={{ background }}
     >
-      <div className="flex gap-3 p-3 sm:p-4">
+      {/* On a phone: one compact strip (title and message on one line each, no calendar buttons). */}
+      <div className="flex items-center gap-2.5 p-2.5 sm:items-start sm:gap-3 sm:p-4">
         <div
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 max-sm:h-9 max-sm:w-9 ${
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 max-sm:h-8 max-sm:w-8 max-sm:rounded-xl ${
             urgency !== "upcoming" ? "animate-pulse" : ""
           }`}
           aria-hidden="true"
@@ -172,13 +175,15 @@ export default function ScheduledLiveToast() {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold">{title}</p>
+          <p className="text-sm font-bold max-sm:line-clamp-2 max-sm:leading-snug">{title}</p>
 
-          <p className="mt-0.5 line-clamp-3 text-sm text-white/85 sm:line-clamp-none">
-            {message}
+          {/* A phone shows one line, the live and its time; the full message stays for screen readers. */}
+          <p aria-hidden="true" className="mt-0.5 truncate text-xs text-white/85 sm:hidden">
+            {[scheduledLive.title, time].filter(Boolean).join(" · ")}
           </p>
+          <p className="mt-0.5 text-sm text-white/85 max-sm:sr-only">{message}</p>
 
-          <div className="mt-3 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <div className="mt-3 hidden items-center gap-2 sm:flex" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               onClick={(e) => {
@@ -186,7 +191,7 @@ export default function ScheduledLiveToast() {
                 const url = getGoogleCalendarUrl(calendarOptions);
                 window.open(url, "_blank", "noopener,noreferrer");
               }}
-              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               <span>{t("notifications.scheduled.agenda")}</span>
@@ -197,7 +202,7 @@ export default function ScheduledLiveToast() {
                 e.stopPropagation();
                 downloadIcsFile(calendarOptions);
               }}
-              className="inline-flex items-center gap-1.5 min-h-11 rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold sm:min-h-0 sm:px-2.5 text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/30 active:scale-95"
             >
               <Download className="h-3.5 w-3.5" />
               <span>.ics</span>
