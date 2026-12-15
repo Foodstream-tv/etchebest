@@ -103,6 +103,11 @@ export async function disconnectRoom(roomId: string): Promise<void> {
   await request<unknown>(`/rooms/${seg(roomId)}/disconnect`, { method: 'POST' });
 }
 
+/** Puts a co-streamer out of the live, found by the stream they send: allowed to the host only (403 otherwise). */
+export async function kickParticipant(roomId: string, streamId: string): Promise<void> {
+  await request<unknown>(`/rooms/${seg(roomId)}/kick`, { method: 'POST', body: { streamId } });
+}
+
 // ---------- WebRTC signaling ----------
 
 export async function sendOffer(roomId: string, sdp: string): Promise<{ sdp: string }> {

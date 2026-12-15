@@ -29,6 +29,13 @@ const PREFIXES = [
   'broadcast.',
   'cook.',
   'consent.',
+  'shop.',
+  'incentive.',
+  'onboarding.',
+  'a11y.',
+  'footer.',
+  'theme.',
+  'liveRoom.',
 ];
 
 const ENTRY = /^ {2}("(?:[^"\\]|\\.)+"):\s*("(?:[^"\\]|\\.)*"),\s*$/;

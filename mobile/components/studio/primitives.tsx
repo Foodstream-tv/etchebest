@@ -101,8 +101,8 @@ export function Notice({ tone, children, testID }: Readonly<{ tone: 'error' | 'w
 const useStyles = makeStyles(({ colors, radii }) => ({
     panel: {
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        borderColor: colors.fieldBorder,
+        backgroundColor: colors.field,
         borderRadius: radii.lg,
         padding: 14,
         gap: 10,

@@ -70,7 +70,7 @@ export default function RecordingConsentModal({ visible, busy = false, onAccept,
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     scrim: {
         flex: 1,
         backgroundColor: colors.overlay,
@@ -99,7 +99,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     title: {
         color: colors.text,
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: fonts.display,
     },
     body: {
         color: colors.muted,

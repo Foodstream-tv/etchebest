@@ -81,7 +81,7 @@ export default function FiltersSheet({ visible, value, onClose, onApply }: Reado
     );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
     overlay: {
         flex: 1,
         backgroundColor: colors.overlay,
@@ -116,7 +116,7 @@ const useStyles = makeStyles(({ colors }) => ({
     title: {
         color: colors.text,
         fontSize: 20,
-        fontWeight: '700',
+        fontFamily: fonts.display,
     },
     description: {
         color: colors.muted,

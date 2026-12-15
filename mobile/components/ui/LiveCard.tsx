@@ -8,6 +8,7 @@ import { LiveDTO } from '@/services/lives';
 import { getPublicMediaUrl } from '@/utils/media';
 
 import Badge from './Badge';
+import ThumbnailFallback from './ThumbnailFallback';
 
 type LiveCardProps = {
     live: LiveDTO;
@@ -56,15 +57,13 @@ export default function LiveCard({ live, onPress, width }: Readonly<LiveCardProp
                 {showThumbnail ? (
                     <Image source={{ uri: thumbnailUrl }} style={styles.image} resizeMode="cover" onError={() => setImageFailed(true)} />
                 ) : (
-                    <View style={styles.placeholder}>
-                        <Ionicons name="restaurant-outline" size={32} color={colors.muted} />
-                    </View>
+                    <ThumbnailFallback />
                 )}
-                <Badge label={statusLabel} tone={isLive ? 'gradient' : 'dark'} style={styles.statusBadge} />
+                <Badge label={statusLabel} tone={isLive ? 'live' : isScheduled ? 'scheduled' : 'replay'} style={styles.statusBadge} />
                 {live.dish_name ? <Badge label={live.dish_name} tone="dark" style={styles.dishBadge} /> : null}
                 {isLive ? (
                     <View style={styles.viewers}>
-                        <Ionicons name="eye-outline" size={13} color="#ffffff" />
+                        <Ionicons name="eye-outline" size={13} color={colors.onDark} />
                         <Text style={styles.viewersText}>{live.current_viewers ?? 0}</Text>
                     </View>
                 ) : null}
@@ -108,11 +107,6 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     image: {
         ...{ width: '100%', height: '100%' },
     },
-    placeholder: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
     statusBadge: {
         position: 'absolute',
         top: 12,
@@ -137,7 +131,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         borderRadius: radii.pill,
     },
     viewersText: {
-        color: '#ffffff',
+        color: colors.onDark,
         fontSize: 11,
         fontWeight: '600',
     },

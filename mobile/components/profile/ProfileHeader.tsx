@@ -71,7 +71,7 @@ export default function ProfileHeader({
     );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
     card: {
         padding: 20,
         gap: 16,
@@ -98,7 +98,7 @@ const useStyles = makeStyles(({ colors }) => ({
     name: {
         color: colors.text,
         fontSize: 22,
-        fontWeight: '700',
+        fontFamily: fonts.display,
         letterSpacing: -0.3,
     },
     handle: {

@@ -1,20 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
 
+import FiltersSheet from '@/components/home/FiltersSheet';
+import GoLiveIncentive from '@/components/home/GoLiveIncentive';
+import ListHero from '@/components/lives/ListHero';
+import LivesList from '@/components/lives/LivesList';
+import LiveTile from '@/components/lives/LiveTile';
+import TagCarousel from '@/components/lives/TagCarousel';
 import Card from '@/components/ui/Card';
-import Chip from '@/components/ui/Chip';
-import LivesList from '@/components/ui/LivesList';
 import Screen from '@/components/ui/Screen';
-import SearchBar from '@/components/ui/SearchBar';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { ALL_TAG, LIVE_TAGS, TAGS_SEPARATOR } from '@/constants/tags';
+import { EmptyState } from '@/components/ui/States';
+import { ALL_TAG, TAGS_SEPARATOR } from '@/constants/tags';
 import { useI18n } from '@/contexts/LanguageContext';
-import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useLivesFeed } from '@/hooks/useLivesFeed';
+import { useSessionUser } from '@/hooks/useSessionUser';
 import { LiveDTO, LiveStatusFilter } from '@/services/lives';
+import { groupByTag } from '@/utils/groupByTag';
+
+const MAX_CARD_WIDTH = 430;
 
 type StatusTab = Extract<LiveStatusFilter, 'all' | 'live' | 'scheduled'>;
 
@@ -36,15 +41,15 @@ export function parseTagParams(tag: string | string[] | undefined, tags: string 
 }
 
 export default function LivesScreen() {
-    const styles = useStyles();
-    const { colors } = useTheme();
     const { t } = useI18n();
     const router = useRouter();
+    const user = useSessionUser();
     const params = useLocalSearchParams<{ q?: string; tag?: string; tags?: string }>();
 
     const [query, setQuery] = useState(firstParam(params.q));
     const [tags, setTags] = useState<string[]>(() => parseTagParams(params.tag, params.tags));
     const [tab, setTab] = useState<StatusTab>('all');
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     // Home categories / search deep-link into this tab while it is already mounted.
     const paramQ = firstParam(params.q);
@@ -56,8 +61,8 @@ export default function LivesScreen() {
 
     const debouncedQuery = useDebouncedValue(query.trim(), 350);
     const feed = useLivesFeed({ q: debouncedQuery, tag: tags, status: tab });
-
-    const toggleTag = useCallback((item: string) => setTags((current) => (current.includes(item) ? current.filter((value) => value !== item) : [...current, item])), []);
+    // "Nothing found" for a search differs from "nobody is cooking yet".
+    const filtered = debouncedQuery !== '' || tags.length > 0 || tab !== 'all';
 
     const tabs = useMemo(
         () => [
@@ -73,79 +78,54 @@ export default function LivesScreen() {
         [router]
     );
 
-    const header = (
-        <View style={styles.header}>
-            <View style={styles.badge}>
-                <Ionicons name="radio" size={14} color={colors.orangeText} />
-                <Text style={styles.badgeText}>{t('watch.catalogBadge')}</Text>
-            </View>
-            <Text style={styles.title} accessibilityRole="header">
-                {t('watch.heroTitle')}
-            </Text>
-            <Text style={styles.description}>{t('watch.heroDesc')}</Text>
+    const sections = groupByTag(feed.lives, t('common.other')).map(({ tagName, lives: items }) => ({
+        key: tagName,
+        element: (
+            <TagCarousel
+                title={tagName}
+                subtitle={t('watch.contentCount', { count: items.length, plural: items.length > 1 ? 's' : '' })}
+                lives={items}
+                maxCardWidth={MAX_CARD_WIDTH}
+                renderCard={(live, width) => <LiveTile live={live} width={width} userId={user?.id} onOpen={openLive} onDeleted={() => feed.remove(live.id)} />}
+                testID={`section-${tagName}`}
+            />
+        ),
+    }));
 
-            <Card style={styles.filters}>
-                <SearchBar testID="lives-search" value={query} onChangeText={setQuery} placeholder={t('watch.searchPlaceholder')} />
-                <SegmentedControl options={tabs} value={tab} onChange={setTab} accessibilityLabel={t('watch.filterStatusAria')} />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tags} accessibilityLabel={t('watch.filterCategoryAria')}>
-                    <Chip label={t('replays.tagAll')} active={tags.length === 0} onPress={() => setTags([])} testID={`tag-${ALL_TAG}`} />
-                    {/* tags coming from Home filters that are not in the quick list stay visible and removable */}
-                    {[...tags.filter((item) => !(LIVE_TAGS as readonly string[]).includes(item)), ...LIVE_TAGS].map((item) => (
-                        <Chip key={item} label={item} active={tags.includes(item)} onPress={() => toggleTag(item)} testID={`tag-${item}`} />
-                    ))}
-                </ScrollView>
-            </Card>
-        </View>
+    const empty = filtered ? (
+        <Card>
+            <EmptyState icon="videocam-outline" title={t('watch.emptyTitle')} description={t('watch.emptyDesc')} testID="feed-empty" />
+        </Card>
+    ) : (
+        <GoLiveIncentive />
     );
 
     return (
-        <Screen testID="lives-screen">
-            <LivesList feed={feed} onOpen={openLive} header={header} emptyTitle={t('watch.emptyTitle')} emptyDescription={t('watch.emptyDesc')} />
+        <Screen edges={[]} testID="lives-screen">
+            <LivesList
+                feed={feed}
+                sections={sections}
+                header={
+                    <ListHero
+                        title={t('watch.heroTitle')}
+                        description={t('watch.heroDesc')}
+                        query={query}
+                        onChangeQuery={setQuery}
+                        searchPlaceholder={t('watch.searchPlaceholder')}
+                        searchTestID="lives-search"
+                        filterCount={tags.length}
+                        onOpenFilters={() => setFiltersOpen(true)}
+                    >
+                        <SegmentedControl options={tabs} value={tab} onChange={setTab} accessibilityLabel={t('watch.filterStatusAria')} />
+                    </ListHero>
+                }
+                empty={empty}
+                errorTitle={t('watch.loadError')}
+                loadingLabel={t('common.loading')}
+                loadMoreLabel={t('watch.loadMore')}
+                loadMoreErrorLabel={t('lives.loadMoreError')}
+            />
+            <FiltersSheet visible={filtersOpen} value={tags} onClose={() => setFiltersOpen(false)} onApply={setTags} />
         </Screen>
     );
 }
-
-const useStyles = makeStyles(({ colors, radii }) => ({
-    header: {
-        paddingTop: 12,
-        paddingBottom: 16,
-    },
-    badge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: 6,
-        backgroundColor: colors.orangeSoft,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: radii.pill,
-        marginBottom: 12,
-    },
-    badgeText: {
-        color: colors.orangeText,
-        fontSize: 13,
-        fontWeight: '600',
-    },
-    title: {
-        color: colors.text,
-        fontSize: 28,
-        fontWeight: '700',
-        letterSpacing: -0.6,
-        lineHeight: 32,
-    },
-    description: {
-        color: colors.muted,
-        fontSize: 14,
-        lineHeight: 21,
-        marginTop: 8,
-    },
-    filters: {
-        marginTop: 18,
-        padding: 12,
-        gap: 12,
-    },
-    tags: {
-        gap: 8,
-        paddingRight: 8,
-    },
-}));

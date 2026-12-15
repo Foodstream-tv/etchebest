@@ -27,7 +27,6 @@ describe('ForgotPasswordScreen', () => {
     it('renders correctly', () => {
         const { getByText, getByPlaceholderText } = render(<ForgotPasswordScreen />);
 
-        expect(getByText('Réinitialisation')).toBeTruthy();
         expect(getByText('Mot de passe oublié')).toBeTruthy();
         expect(getByText(/Entrez votre adresse e-mail/)).toBeTruthy();
         expect(getByPlaceholderText('Adresse e-mail')).toBeTruthy();

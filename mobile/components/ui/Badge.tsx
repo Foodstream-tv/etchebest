@@ -2,31 +2,37 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
 
-import { brandGradient } from '@/constants/theme';
-import { makeStyles } from '@/contexts/ThemeContext';
+import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 
 type BadgeProps = {
     label: string;
-    /** gradient: LIVE (brand gradient); dark: overlay on thumbnails; soft: orange tinted; neutral */
-    tone?: 'gradient' | 'dark' | 'soft' | 'neutral';
+    /**
+     * live / scheduled / replay: status of a live (red / blue / red, white text);
+     * gradient: brand highlight; dark: overlay on thumbnails; soft: orange tinted; neutral
+     */
+    tone?: 'live' | 'scheduled' | 'replay' | 'gradient' | 'dark' | 'soft' | 'neutral';
     style?: StyleProp<ViewStyle>;
 };
 
-/** LIVE / PLANIFIÉ / REDIFFUSION pills (web `LiveGridCard`). */
+/** Status and information pills (web `LiveGridCard`, `LiveTagSection`). */
 export default function Badge({ label, tone = 'neutral', style }: Readonly<BadgeProps>) {
     const styles = useStyles();
+    const { gradient } = useTheme();
 
     if (tone === 'gradient') {
         return (
-            <LinearGradient colors={brandGradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.pill, style]}>
+            <LinearGradient colors={gradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.pill, style]}>
                 <Text style={[styles.text, styles.onBrand]}>{label}</Text>
             </LinearGradient>
         );
     }
 
+    const fill = { live: styles.live, replay: styles.live, scheduled: styles.scheduled, dark: styles.dark, soft: styles.soft, neutral: styles.neutral }[tone];
+    const text = tone === 'soft' ? styles.softText : tone === 'neutral' ? styles.neutralText : styles.onDark;
+
     return (
-        <View style={[styles.pill, tone === 'dark' && styles.dark, tone === 'soft' && styles.soft, tone === 'neutral' && styles.neutral, style]}>
-            <Text style={[styles.text, tone === 'dark' && styles.onBrand, tone === 'soft' && styles.softText, tone === 'neutral' && styles.neutralText]}>
+        <View style={[styles.pill, fill, style]}>
+            <Text style={[styles.text, text]} numberOfLines={1}>
                 {label}
             </Text>
         </View>
@@ -39,6 +45,12 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: radii.pill,
+    },
+    live: {
+        backgroundColor: colors.live,
+    },
+    scheduled: {
+        backgroundColor: colors.scheduled,
     },
     dark: {
         backgroundColor: 'rgba(0, 0, 0, 0.6)',
@@ -55,7 +67,10 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         letterSpacing: 0.4,
     },
     onBrand: {
-        color: '#ffffff',
+        color: colors.onBrand,
+    },
+    onDark: {
+        color: colors.onDark,
     },
     softText: {
         color: colors.orangeText,

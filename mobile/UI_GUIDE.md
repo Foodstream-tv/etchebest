@@ -1,18 +1,23 @@
 # Mobile UI guide (aligned with front-web)
 
 The mobile app mirrors the web front (`front-web/`): same tokens, same wording, same
-navigation (Accueil · Lives · Studio · Rediffusions · Profil), light **and** dark theme.
+navigation (Accueil · Lives · Studio · Rediffusions · Boutique, the profile under the avatar), light **and** dark theme.
 
 ## Theme
 
 - Tokens: `constants/theme.ts` (`palettes.light|dark`, `brandGradient`, `radii`, `spacing`).
-  Values come from the web: page `#f6f2ed` / `#050505`, card white/72 / `#120b05`/60, border black/8 / white/10,
-  accent orange-500 `#f97316`, brand gradient `#FFA92E → #FF5D1E` (LIVE badge, primary buttons),
+  Values come from the web: page `#f6f1e9` / `#14100d`, card white/72 / `#1f1712`/60, border black/8 / white/10,
+  accent `#ff7a1a`, brand gradient `#FF8A2E → #FF7A1A` (primary buttons), badges `live` red and `scheduled` blue,
   card radius 28, input/button radius 16 (`rounded-2xl`).
 - `contexts/ThemeContext.tsx`: `useTheme()` → `{ scheme, colors, radii, preference, setPreference }`,
   `makeStyles((theme) => ({ ... }))` returns a `useStyles()` hook. **Never** hardcode colors or import
   the removed `brandTheme`; module-level `StyleSheet.create` with colors is not allowed (it can't follow the theme).
   Static, color-free styles may stay in a plain `StyleSheet.create`.
+- Text on the gradient or an orange fill is dark: `colors.onBrand`. Text on video, scrims, red or blue is `colors.onDark`.
+- Titles use `fontFamily: fonts.display` (Fraunces) **without** `fontWeight`: Android would fall back to the system font.
+  Android also cuts the descenders of a large title whose `lineHeight` is tight: add a `paddingBottom`.
+- Read the gradient from `useTheme().gradient`, and declare font sizes through `makeStyles`: both follow the accessibility
+  settings (text size, contrast, colour vision; `constants/accessibility.ts`).
 - Video surfaces (`colors.video`) stay black in both themes.
 
 ```tsx
@@ -29,6 +34,25 @@ function Foo() { const styles = useStyles(); const { colors } = useTheme(); ... 
 `LiveCard` · `EmptyState` / `ErrorState` / `LoadingState` · `Skeleton`.
 `components/FloatingLabelInput` is the themed icon text field (web `auth-field`).
 Use them instead of re-styling the same thing per screen. Add a new shared component only when 2+ screens need it.
+
+`components/app`: `AppHeader` (logo, search, accessibility, notifications, account menu), `ThemeToggleButton` (leave
+`THEME_TOGGLE_CLEARANCE` at the bottom of a scrolling page), `KeyboardSpace`.
+
+## Keyboard
+
+The Android window is edge-to-edge: it is not resized when the keyboard opens. Put a form's `ScrollView` inside
+`components/app/KeyboardSpace` and give it `automaticallyAdjustKeyboardInsets` (iOS). For a field pinned at the bottom
+(chat), use `hooks/useKeyboardOverlap`. `KeyboardAvoidingView` is only right when nothing is above it.
+
+## Live
+
+- A running live shows `KitchenPanel` (join the kitchen), not the player, like the web. `EXPO_PUBLIC_LIVE_VIEWER=true`
+  turns the player on.
+- Tags are chosen on the broadcast screen (`LiveTagsCard`), not in the Studio.
+
+## Shop
+
+The products (`constants/shop.ts`) are a demo and the cart stays on the device: ordering is disabled.
 
 ## Data layer (`services/`)
 

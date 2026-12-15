@@ -120,24 +120,9 @@ export default function LoginScreen() {
         router.push('/register');
     }, [router]);
 
-    const hero = (
-        <View style={styles.hero}>
-            <Text style={styles.headline} accessibilityRole="header">
-                {t('auth.hero.top')}
-                {'\n'}
-                {t('auth.hero.middle')}
-                {'\n'}
-                <Text style={styles.headlineAccent}>{t('auth.hero.accent')}</Text>
-            </Text>
-            <Text style={styles.heroDescription}>{t('auth.hero.description')}</Text>
-        </View>
-    );
-
     return (
         <AuthLayout
             testID="login-screen"
-            hero={hero}
-            label={t('auth.signin.label')}
             title={t('auth.signin.title')}
             subtitle={t('auth.signin.subtitle')}
             bottomText={t('auth.signin.noAccount')}
@@ -254,25 +239,6 @@ export default function LoginScreen() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-    hero: {
-        marginBottom: 22,
-    },
-    headline: {
-        color: colors.text,
-        fontSize: 32,
-        lineHeight: 38,
-        fontWeight: '600',
-        letterSpacing: -0.8,
-    },
-    headlineAccent: {
-        color: colors.orange,
-    },
-    heroDescription: {
-        marginTop: 12,
-        color: colors.muted,
-        fontSize: 15,
-        lineHeight: 22,
-    },
     eyeButton: {
         padding: 4,
         marginLeft: 8,

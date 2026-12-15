@@ -17,7 +17,7 @@ type HostScheduledCardProps = {
     onCalendar: () => void;
 };
 
-/** Host side of a scheduled live: start it from the Studio, add it to the calendar. */
+/** Host side of a scheduled live: start it, add it to the calendar. */
 export default function HostScheduledCard({ dateLabel, registeredCount, onOpenStudio, onCalendar }: Readonly<HostScheduledCardProps>) {
     const styles = useStyles();
     const { colors } = useTheme();
@@ -53,7 +53,7 @@ export default function HostScheduledCard({ dateLabel, registeredCount, onOpenSt
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     card: {
         padding: 20,
         gap: 12,
@@ -69,7 +69,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     title: {
         color: colors.text,
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: fonts.display,
     },
     desc: {
         color: colors.muted,

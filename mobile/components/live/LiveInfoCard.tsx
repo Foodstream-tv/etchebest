@@ -21,6 +21,8 @@ type LiveInfoCardProps = {
     viewers: number | null;
     participants: number | null;
     maxParticipants: number | null;
+    /** More pills, e.g. the views and the date of a replay */
+    facts?: readonly string[];
     onOpenProfile?: (userId: string) => void;
 };
 
@@ -33,6 +35,7 @@ export default function LiveInfoCard({
     viewers,
     participants,
     maxParticipants,
+    facts = [],
     onOpenProfile,
 }: Readonly<LiveInfoCardProps>) {
     const styles = useStyles();
@@ -89,13 +92,16 @@ export default function LiveInfoCard({
                 {participants !== null && maxParticipants !== null ? (
                     <Badge tone="neutral" label={t('watch.room.streamersCount', { count: participants, max: maxParticipants })} />
                 ) : null}
+                {facts.map((fact) => (
+                    <Badge key={fact} tone="neutral" label={fact} />
+                ))}
             </View>
 
         </Card>
     );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
     card: {
         padding: 18,
         gap: 12,
@@ -103,7 +109,7 @@ const useStyles = makeStyles(({ colors }) => ({
     title: {
         color: colors.text,
         fontSize: 22,
-        fontWeight: '800',
+        fontFamily: fonts.display,
         letterSpacing: -0.3,
     },
     subtitle: {

@@ -134,7 +134,7 @@ export default function ReservationCard({
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     card: {
         padding: 20,
         gap: 12,
@@ -151,7 +151,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     title: {
         color: colors.text,
         fontSize: 20,
-        fontWeight: '800',
+        fontFamily: fonts.display,
     },
     desc: {
         color: colors.muted,

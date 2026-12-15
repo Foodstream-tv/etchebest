@@ -8,8 +8,8 @@ import { RECIPE_MARKER } from '@/services/lives';
 export const LIVE_TITLE_MIN = 3;
 export const LIVE_TITLE_MAX = 80;
 export const LIVE_DESCRIPTION_MAX = 500;
-export const LIVE_TAGS_MAX = 5;
-const TAG_MAX_LENGTH = 40;
+export const LIVE_TAGS_MAX = 10;
+export const TAG_MAX_LENGTH = 40;
 
 /** expo-router params can be string | string[] | undefined. */
 export function firstParam(value: string | string[] | undefined | null): string | undefined {
@@ -85,10 +85,6 @@ export function parseThumbnailUrl(raw: string | undefined | null): string | unde
     if (!value || value.length > THUMBNAIL_URL_MAX) return undefined;
     if (/^https?:\/\//i.test(value)) return value;
     return value.startsWith('/api/uploads/') ? value : undefined;
-}
-
-export function serializeTags(tags: readonly string[]): string {
-    return tags.join(',');
 }
 
 /** Parses the `tags` route param: trimmed, unique, bounded. */

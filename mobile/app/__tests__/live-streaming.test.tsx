@@ -5,13 +5,22 @@ import { Alert, BackHandler, Linking } from 'react-native';
 
 import LiveStreamingScreen from '../live-streaming';
 import { useWebRTC } from '@/hooks/useWebRTC';
-import { getLiveByRoomId } from '@/services/lives';
+import { getLiveByRoomId, updateLiveTags } from '@/services/lives';
+import { getChatMessages, kickParticipant } from '@/services/streaming';
+import { toast } from '@/utils/toast';
 import { clearLiveDrafts, setLiveDraft } from '@/utils/liveDraft';
 
 jest.mock('@/services/lives', () => ({
     ...jest.requireActual('@/services/lives'),
     getLiveByRoomId: jest.fn(),
+    updateLiveTags: jest.fn(),
 }));
+jest.mock('@/services/streaming', () => ({
+    ...jest.requireActual('@/services/streaming'),
+    getChatMessages: jest.fn(),
+    kickParticipant: jest.fn(),
+}));
+jest.mock('@/utils/toast', () => ({ toast: { error: jest.fn() } }));
 jest.mock('@/services/storage', () => {
     const api = { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined), removeItem: jest.fn(async () => undefined) };
     return { __esModule: true, default: api, storage: api };
@@ -48,6 +57,7 @@ function hookState(overrides: Record<string, unknown> = {}) {
         toggleAudio: jest.fn(),
         toggleVideo: jest.fn(),
         switchCamera: jest.fn(),
+        removeRemoteStream: jest.fn(),
         ...overrides,
     };
 }
@@ -58,6 +68,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     router.canGoBack.mockReturnValue(true);
     mockedGetLive.mockResolvedValue({ description: '' });
+    (getChatMessages as jest.Mock).mockResolvedValue([]);
     clearLiveDrafts();
 });
 
@@ -460,7 +471,7 @@ describe('LiveStreamingScreen - host', () => {
         expect(hook.stopLive).not.toHaveBeenCalled();
     });
 
-    it('renders the remote stream picture-in-picture while the local preview stays main', () => {
+    it('shows everyone cooking, side by side', () => {
         mockedUseWebRTC.mockReturnValue(
             hookState({
                 state: 'live',
@@ -613,5 +624,124 @@ describe('LiveStreamingScreen - recipe while broadcasting', () => {
         await flush();
         expect(second.queryByTestId('open-recipe')).toBeNull();
         expect(second.getByTestId('stop-live')).toBeTruthy(); // the broadcast itself is unaffected
+    });
+});
+
+const guest = (id: string) => ({ id, getVideoTracks: () => [{ id: `t-${id}`, readyState: 'live', muted: false }] });
+
+describe('LiveStreamingScreen - participants', () => {
+    const live = (overrides: Record<string, unknown> = {}) =>
+        hookState({ state: 'live', roomId: 'room-9', localStream: { id: 'local' }, remoteStreams: [guest('a'), guest('b')], ...overrides });
+
+    it('names each person and lets only the host remove them', () => {
+        mockedUseWebRTC.mockReturnValue(live());
+        mockedParams.mockReturnValue({ mode: 'join', roomId: 'room-9' });
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        ['Toi', 'Participant 1', 'Participant 2'].forEach((name) => expect(view.getByText(name)).toBeTruthy());
+        expect(view.queryByTestId('kick-a')).toBeNull();
+    });
+
+    it('removes a participant after confirmation', async () => {
+        const hook = live();
+        mockedUseWebRTC.mockReturnValue(hook);
+        mockedParams.mockReturnValue({ mode: 'host', roomId: 'room-9' });
+        (kickParticipant as jest.Mock).mockResolvedValue(undefined);
+        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        fireEvent.press(view.getByTestId('kick-b'));
+        expect(kickParticipant).not.toHaveBeenCalled();
+        await act(async () => alert.mock.calls[0][2]?.[1].onPress?.());
+        expect(kickParticipant).toHaveBeenCalledWith('room-9', 'b');
+        expect(hook.removeRemoteStream).toHaveBeenCalledWith('b');
+    });
+
+    it('keeps the participant on screen, and says so, when removing them fails', async () => {
+        const hook = live();
+        mockedUseWebRTC.mockReturnValue(hook);
+        mockedParams.mockReturnValue({ mode: 'host', roomId: 'room-9' });
+        (kickParticipant as jest.Mock).mockRejectedValue(new Error('403'));
+        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        fireEvent.press(view.getByTestId('kick-a'));
+        await act(async () => alert.mock.calls[0][2]?.[1].onPress?.());
+        expect(hook.removeRemoteStream).not.toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalled();
+    });
+});
+
+describe('LiveStreamingScreen - chat', () => {
+    it('flags the new messages while the chat is closed, and opens it under the video', async () => {
+        (getChatMessages as jest.Mock).mockResolvedValue([{ id: '1', username: 'alice', message: 'Salut chef' }]);
+        mockedUseWebRTC.mockReturnValue(hookState({ state: 'live', roomId: 'room-9', localStream: { id: 'local' } }));
+        mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
+
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        expect(await view.findByTestId('open-chat-badge')).toBeTruthy();
+        fireEvent.press(view.getByTestId('open-chat'));
+        expect(view.getByTestId('chat-input')).toBeTruthy();
+        expect(view.getByTestId('stream-local')).toBeTruthy();
+        expect(view.queryByTestId('open-chat-badge')).toBeNull();
+
+        // read once closed again
+        fireEvent.press(view.getByTestId('open-chat'));
+        expect(view.queryByTestId('open-chat-badge')).toBeNull();
+    });
+
+    it('has no chat before the live exists', () => {
+        mockedUseWebRTC.mockReturnValue(hookState());
+        mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        expect(view.queryByTestId('chat-drawer')).toBeNull();
+    });
+});
+
+describe('LiveStreamingScreen - tags', () => {
+    const pick = (view: ReturnType<typeof renderWithProviders>, ...tags: string[]) => {
+        fireEvent.press(view.getByTestId('live-tags-open'));
+        tags.forEach((tag) => fireEvent.press(view.getByTestId(`tag-${tag}`)));
+    };
+
+    it('sends the tags chosen before the launch with the new live', async () => {
+        const hook = hookState();
+        mockedUseWebRTC.mockReturnValue(hook);
+        mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
+        const view = renderWithProviders(<LiveStreamingScreen />);
+
+        pick(view, 'Italien', 'Français', 'Chinois');
+        await act(async () => fireEvent.press(view.getByTestId('live-tags-save')));
+        expect(view.getByText('Votre live est prêt à être découvert')).toBeTruthy();
+        expect(updateLiveTags).not.toHaveBeenCalled();
+
+        fireEvent.press(view.getByTestId('launch-live'));
+        expect(hook.startLive).toHaveBeenCalledWith('Mon live', expect.objectContaining({ tags: ['Italien', 'Français', 'Chinois'] }));
+    });
+
+    it('saves the tags of a scheduled live, and keeps the sheet open when that fails', async () => {
+        mockedUseWebRTC.mockReturnValue(hookState());
+        mockedParams.mockReturnValue({ mode: 'host', roomId: 'room-9' });
+        mockedGetLive.mockResolvedValue({ description: '', status: 'scheduled', tags: [{ id: 1, name: 'Dessert', slug: 'dessert' }] });
+        (updateLiveTags as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+        const view = renderWithProviders(<LiveStreamingScreen />);
+
+        await view.findByText('1/3 tags');
+        pick(view, 'Italien');
+        await act(async () => fireEvent.press(view.getByTestId('live-tags-save')));
+        expect(view.getByTestId('live-tags-error')).toBeTruthy();
+
+        (updateLiveTags as jest.Mock).mockResolvedValueOnce({ tags: [{ id: 1, name: 'Dessert' }, { id: 2, name: 'Italien' }] });
+        await act(async () => fireEvent.press(view.getByTestId('live-tags-save')));
+        expect(updateLiveTags).toHaveBeenLastCalledWith('room-9', ['Dessert', 'Italien']);
+        expect(view.getByText('2/3 tags')).toBeTruthy();
+    });
+
+    it('shrinks to a button once closed', () => {
+        mockedUseWebRTC.mockReturnValue(hookState());
+        mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
+        const view = renderWithProviders(<LiveStreamingScreen />);
+        fireEvent.press(view.getByTestId('live-tags-close'));
+        expect(view.queryByTestId('live-tags-card')).toBeNull();
+        expect(view.getByTestId('live-tags-chip')).toBeTruthy();
     });
 });

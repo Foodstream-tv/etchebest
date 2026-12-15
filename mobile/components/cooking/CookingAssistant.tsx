@@ -254,7 +254,7 @@ export default function CookingAssistant({ recipe, progress }: Readonly<Props>) 
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     root: {
         gap: 16,
     },
@@ -272,7 +272,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     title: {
         color: colors.text,
         fontSize: 18,
-        fontWeight: '800',
+        fontFamily: fonts.display,
     },
     step: {
         color: colors.orangeText,

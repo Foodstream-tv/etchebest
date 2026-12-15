@@ -6,6 +6,7 @@ jest.mock('expo-router', () => {
         __mockRouter: mockRouter,
         __mockNavigation: mockNavigation,
         useNavigation: () => mockNavigation,
+        usePathname: jest.fn(() => '/'),
         usePreventRemove: jest.fn(() => jest.fn()),
         useRouter: () => mockRouter,
         useLocalSearchParams: jest.fn(() => ({})),

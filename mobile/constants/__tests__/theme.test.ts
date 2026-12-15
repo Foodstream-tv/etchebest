@@ -1,4 +1,5 @@
-import { brandGradient, palettes, withAlpha } from '../theme';
+import { COLOR_BLIND_MODES, CONTRAST_MODES, DEFAULT_A11Y, isA11yCustomized, parseA11y, serializeA11y } from '../accessibility';
+import { brandGradient, buildTheme, palettes, withAlpha } from '../theme';
 
 /** WCAG relative luminance / contrast for #rrggbb colors. */
 function luminance(hex: string): number {
@@ -16,11 +17,11 @@ export function contrast(a: string, b: string): number {
 
 describe('theme tokens', () => {
     it('keeps the web page backgrounds and accent', () => {
-        expect(palettes.dark.bg).toBe('#050505');
-        expect(palettes.light.bg).toBe('#f6f2ed');
-        expect(palettes.light.orange).toBe('#f97316');
-        expect(palettes.dark.orange).toBe('#f97316');
-        expect(brandGradient).toEqual(['#FFA92E', '#FF5D1E']);
+        expect(palettes.dark.bg).toBe('#14100d');
+        expect(palettes.light.bg).toBe('#f6f1e9');
+        expect(palettes.light.orange).toBe('#ff7a1a');
+        expect(palettes.dark.orange).toBe('#ff7a1a');
+        expect(brandGradient).toEqual(['#FF8A2E', '#FF7A1A']);
     });
 
     it('defines exactly the same tokens in both palettes', () => {
@@ -52,8 +53,43 @@ describe('theme tokens', () => {
         expect(contrast(palettes.light.orangeText, palettes.light.orangeSoft)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it('white label on the brand fill keeps at least 3:1 (bold 16px+ labels only)', () => {
-        expect(contrast('#ffffff', palettes.light.orange)).toBeGreaterThanOrEqual(2.8);
+    it.each(['light', 'dark'] as const)('%s: labels are readable on the brand, live and scheduled fills', (scheme) => {
+        const { onBrand, onDark, orange, live, scheduled } = palettes[scheme];
+        for (const fill of [orange, ...brandGradient]) expect(contrast(onBrand, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(onDark, live)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(onDark, scheduled)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    describe('accessibility settings', () => {
+        it('reads what it writes and repairs a damaged value part by part', () => {
+            const settings = { textSize: 115, contrast: 'high', colorBlind: 'deuteranopia' } as const;
+            expect(serializeA11y(settings)).toBe('115-high-deuteranopia');
+            expect(parseA11y('115-high-deuteranopia')).toEqual(settings);
+            expect(parseA11y('999-high-nope')).toEqual({ ...DEFAULT_A11Y, contrast: 'high' });
+            expect(parseA11y(null)).toEqual(DEFAULT_A11Y);
+            expect(isA11yCustomized(DEFAULT_A11Y)).toBe(false);
+            expect(isA11yCustomized(settings)).toBe(true);
+        });
+
+        it('keeps the very same palette with the default settings', () => {
+            expect(buildTheme('light').colors).toBe(palettes.light);
+            expect(buildTheme('dark').gradient).toBe(brandGradient);
+        });
+
+        const cases = (['light', 'dark'] as const).flatMap((scheme) =>
+            CONTRAST_MODES.flatMap((mode) => COLOR_BLIND_MODES.map((colorBlind) => [scheme, mode, colorBlind] as const))
+        );
+        it.each(cases)('%s / %s / %s keeps text readable', (scheme, mode, colorBlind) => {
+            const { colors, gradient } = buildTheme(scheme, { textSize: 100, contrast: mode, colorBlind });
+            const aa = mode === 'high' ? 7 : 4.5;
+            expect(contrast(colors.text, colors.bg)).toBeGreaterThanOrEqual(aa);
+            expect(contrast(colors.muted, colors.bg)).toBeGreaterThanOrEqual(aa);
+            expect(contrast(colors.orangeText, colors.bg)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(colors.onBrand, colors.orange)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(colors.onDark, colors.live)).toBeGreaterThanOrEqual(3);
+            expect(contrast(colors.onDark, colors.scheduled)).toBeGreaterThanOrEqual(4.5);
+            for (const stop of gradient) expect(contrast(colors.onBrand, stop)).toBeGreaterThanOrEqual(3);
+        });
     });
 
     describe('withAlpha', () => {

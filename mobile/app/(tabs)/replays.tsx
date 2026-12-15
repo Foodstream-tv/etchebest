@@ -1,19 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
+import FiltersSheet from '@/components/home/FiltersSheet';
+import ListHero from '@/components/lives/ListHero';
+import LivesList, { ListSection } from '@/components/lives/LivesList';
+import ReplayTile from '@/components/lives/ReplayTile';
+import TagCarousel from '@/components/lives/TagCarousel';
+import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import Chip from '@/components/ui/Chip';
-import LivesList from '@/components/ui/LivesList';
 import Screen from '@/components/ui/Screen';
-import SearchBar from '@/components/ui/SearchBar';
-import { ALL_TAG, LIVE_TAGS } from '@/constants/tags';
+import { EmptyState } from '@/components/ui/States';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useLivesFeed } from '@/hooks/useLivesFeed';
+import { useSessionUser } from '@/hooks/useSessionUser';
 import { LiveDTO } from '@/services/lives';
+import { groupByTag } from '@/utils/groupByTag';
+
+// Same numbers as the web: replays per page, and how many the "recently added" row shows.
+const PAGE_SIZE = 48;
+const RECENT_COUNT = 12;
+const MAX_CARD_WIDTH = 320;
 
 /** An ended live without a recording would only open a "replay not ready" card. */
 export const hasRecording = (live: LiveDTO): boolean => Boolean(live.has_replay || live.replay_url);
@@ -23,107 +33,107 @@ export default function ReplaysScreen() {
     const { colors } = useTheme();
     const { t } = useI18n();
     const router = useRouter();
+    const user = useSessionUser();
 
     const [query, setQuery] = useState('');
-    const [tag, setTag] = useState(ALL_TAG);
+    const [tags, setTags] = useState<string[]>([]);
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     const debouncedQuery = useDebouncedValue(query.trim(), 350);
     // Ended lives rarely change: poll slowly.
-    const feed = useLivesFeed({ q: debouncedQuery, tag: tag === ALL_TAG ? [] : [tag], status: 'ended', pollMs: 60_000, filter: hasRecording });
+    const feed = useLivesFeed({ q: debouncedQuery, tag: tags, status: 'ended', pageSize: PAGE_SIZE, pollMs: 60_000, filter: hasRecording });
+    const replays = feed.lives;
+    const count = replays.length;
 
     const openReplay = useCallback(
         (live: LiveDTO) => router.push({ pathname: '/live-viewer', params: { roomId: live.room_id, roomName: live.title } } as never),
         [router]
     );
 
-    // The server total includes lives without a recording: only announce a count when everything is loaded.
-    const count = feed.lives.length;
-    const header = (
-        <View style={styles.header}>
-            <View style={styles.badge}>
-                <Ionicons name="play-circle" size={14} color={colors.orangeText} />
-                <Text style={styles.badgeText}>{t('replays.badge')}</Text>
-            </View>
-            <Text style={styles.title} accessibilityRole="header">
-                {t('replays.heroTitle')}
-            </Text>
-            <Text style={styles.description}>{t('replays.heroDesc')}</Text>
-            {!feed.loading && !feed.hasMore && count > 0 ? (
-                <Text style={styles.count}>{t('replays.count', { count, plural: count > 1 ? 's' : '' })}</Text>
-            ) : null}
+    const row = (key: string, title: string, items: LiveDTO[]): ListSection => ({
+        key,
+        element: (
+            <TagCarousel
+                title={title}
+                lives={items}
+                maxCardWidth={MAX_CARD_WIDTH}
+                italicStart
+                renderCard={(replay, width) => <ReplayTile replay={replay} width={width} userId={user?.id} onOpen={openReplay} onDeleted={() => feed.remove(replay.id)} />}
+                testID={`section-${key}`}
+            />
+        ),
+    });
 
-            <Card style={styles.filters}>
-                <SearchBar testID="replays-search" value={query} onChangeText={setQuery} placeholder={t('replays.searchPlaceholder')} />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tags}>
-                    {[ALL_TAG, ...LIVE_TAGS].map((item) => (
-                        <Chip key={item} label={item === ALL_TAG ? t('replays.tagAll') : item} active={tag === item} onPress={() => setTag(item)} testID={`tag-${item}`} />
-                    ))}
-                </ScrollView>
-            </Card>
-        </View>
-    );
+    const byTag = groupByTag(replays, t('replays.tagOther'));
+    const sections = byTag.map(({ tagName, lives }) => row(tagName, tagName, lives));
+    // The latest first, whatever their tag; useless when it would only repeat the single row below it.
+    if (count > 0 && !(byTag.length === 1 && count <= RECENT_COUNT)) {
+        sections.unshift(row('recent', t('replays.recentTitle'), replays.slice(0, RECENT_COUNT)));
+    }
 
     return (
-        <Screen testID="replays-screen">
+        <Screen edges={[]} testID="replays-screen">
             <LivesList
                 feed={feed}
-                onOpen={openReplay}
-                header={header}
-                emptyIcon="play-circle-outline"
-                emptyTitle={t('replays.emptyTitle')}
-                emptyDescription={t('replays.emptyDesc')}
+                sections={sections}
+                header={
+                    <ListHero
+                        title={t('replays.heroTitle')}
+                        description={
+                            <>
+                                {t('replays.heroDesc')}
+                                {/* The server total includes lives without a recording: only announce a count when everything is loaded. */}
+                                {!feed.loading && !feed.error && !feed.hasMore ? (
+                                    <Text style={styles.count}> {t('replays.count', { count, plural: count > 1 ? 's' : '' })}.</Text>
+                                ) : null}
+                            </>
+                        }
+                        actions={
+                            <>
+                                <Button
+                                    label={t('replays.refresh')}
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={feed.loading || feed.refreshing}
+                                    onPress={() => void feed.refresh()}
+                                    icon={<Ionicons name="refresh" size={16} color={colors.text} />}
+                                    testID="replays-refresh"
+                                />
+                                <Button
+                                    label={t('replays.seeLives')}
+                                    size="sm"
+                                    onPress={() => router.push('/(tabs)/lives' as never)}
+                                    icon={<Ionicons name="videocam-outline" size={16} color={colors.onBrand} />}
+                                    testID="replays-see-lives"
+                                />
+                            </>
+                        }
+                        query={query}
+                        onChangeQuery={setQuery}
+                        searchPlaceholder={t('replays.searchPlaceholder')}
+                        searchTestID="replays-search"
+                        filterCount={tags.length}
+                        onOpenFilters={() => setFiltersOpen(true)}
+                    />
+                }
+                empty={
+                    <Card>
+                        <EmptyState icon="play-circle-outline" title={t('replays.emptyTitle')} description={t('replays.emptyDesc')} testID="feed-empty" />
+                    </Card>
+                }
+                errorTitle={t('replays.errorTitle')}
+                loadingLabel={t('replays.loadingAria')}
+                loadMoreLabel={t('replays.loadMore')}
+                loadMoreErrorLabel={t('replays.loadMoreError')}
             />
+            <FiltersSheet visible={filtersOpen} value={tags} onClose={() => setFiltersOpen(false)} onApply={setTags} />
         </Screen>
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
-    header: {
-        paddingTop: 12,
-        paddingBottom: 16,
-    },
-    badge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: 6,
-        backgroundColor: colors.orangeSoft,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: radii.pill,
-        marginBottom: 12,
-    },
-    badgeText: {
-        color: colors.orangeText,
-        fontSize: 13,
-        fontWeight: '600',
-    },
-    title: {
-        color: colors.text,
-        fontSize: 28,
-        fontWeight: '700',
-        letterSpacing: -0.6,
-        lineHeight: 32,
-    },
-    description: {
-        color: colors.muted,
-        fontSize: 14,
-        lineHeight: 21,
-        marginTop: 8,
-    },
+const useStyles = makeStyles(({ colors }) => ({
     count: {
-        color: colors.orangeText,
-        fontSize: 13,
+        color: colors.text,
         fontWeight: '600',
-        marginTop: 10,
-    },
-    filters: {
-        marginTop: 18,
-        padding: 12,
-        gap: 12,
-    },
-    tags: {
-        gap: 8,
-        paddingRight: 8,
     },
 }));

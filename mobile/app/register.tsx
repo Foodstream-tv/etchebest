@@ -232,7 +232,6 @@ export default function RegisterScreen() {
             <AuthLayout
                 testID="register-screen"
                 back={{ label: t('common.back'), onPress: handleBackToLogin, testID: 'register-back' }}
-                label={t('auth.signup.label')}
                 title={t('auth.signup.title')}
                 subtitle={t('auth.signup.subtitle')}
                 bottomText={t('auth.signup.hasAccount')}
@@ -450,7 +449,7 @@ export default function RegisterScreen() {
                             ageError && !ageConfirmed && styles.checkboxError,
                         ]}
                     >
-                        {ageConfirmed ? <Ionicons name="checkmark" size={16} color={'#fff'} /> : null}
+                        {ageConfirmed ? <Ionicons name="checkmark" size={16} color={colors.onBrand} /> : null}
                     </View>
                     <Text style={styles.ageLabel}>{t('auth.signup.ageConfirm')}</Text>
                 </Pressable>
@@ -556,7 +555,7 @@ export default function RegisterScreen() {
     );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
     eyeButton: {
         padding: 4,
         marginLeft: 8,
@@ -675,7 +674,7 @@ const useStyles = makeStyles(({ colors }) => ({
     },
     modalTitle: {
         fontSize: 20,
-        fontWeight: '600',
+        fontFamily: fonts.display,
         color: colors.text,
     },
     modalClose: {

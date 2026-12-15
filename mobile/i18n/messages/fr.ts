@@ -4,6 +4,7 @@ import { fr as common } from './areas/common';
 import { fr as home } from './areas/home';
 import { fr as profile } from './areas/profile';
 import { fr as settings } from './areas/settings';
+import { fr as shop } from './areas/shop';
 import { fr as studio } from './areas/studio';
 import { fr as live } from './areas/live';
 import sharedFr from './shared.fr';
@@ -20,6 +21,7 @@ const fr = {
     ...home,
     ...profile,
     ...settings,
+    ...shop,
     ...studio,
     ...live,
 } as const;

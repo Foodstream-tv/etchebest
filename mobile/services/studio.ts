@@ -45,7 +45,8 @@ export async function uploadThumbnail(image: PickedImage): Promise<string> {
 export type ScheduledLiveInput = {
     title: string;
     description: string;
-    tags: string[];
+    /** Chosen later, in the live itself (see LiveTagsCard) */
+    tags?: string[];
     level: string;
     durationMinutes: number;
     thumbnailUrl?: string;

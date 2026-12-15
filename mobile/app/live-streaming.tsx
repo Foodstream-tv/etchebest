@@ -1,24 +1,31 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CookingAssistant from '@/components/cooking/CookingAssistant';
 import KeepAwake from '@/components/cooking/KeepAwake';
+import ChatPanel from '@/components/live/ChatPanel';
+import LiveTagsCard from '@/components/live/LiveTagsCard';
 import RecordingConsentModal from '@/components/live/RecordingConsentModal';
-import StreamView from '@/components/StreamView';
+import VideoGrid, { VideoTile } from '@/components/live/VideoGrid';
 import Button from '@/components/ui/Button';
 import { withAlpha } from '@/constants/theme';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import { useCookingProgress } from '@/hooks/useCookingProgress';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { useSessionUser } from '@/hooks/useSessionUser';
 import { StreamingState, useWebRTC, type WebRTCErrorCode } from '@/hooks/useWebRTC';
-import { getLiveByRoomId, parseLiveDescription } from '@/services/lives';
+import { getLiveByRoomId, LiveStatus, parseLiveDescription, updateLiveTags } from '@/services/lives';
+import { kickParticipant } from '@/services/streaming';
 import { parseRecipe } from '@/utils/recipe';
 import { haptics } from '@/utils/haptics';
 import { getLiveDraft } from '@/utils/liveDraft';
 import { confirmAction } from '@/utils/confirm';
+import { toast } from '@/utils/toast';
 import {
     firstParam,
     parseTags,
@@ -30,6 +37,9 @@ import {
 } from '@/utils/webrtcParams';
 
 type Translate = ReturnType<typeof useI18n>['t'];
+
+/** What is open under the video. */
+type PanelName = 'recipe' | 'chat';
 
 /** Navigation actions that mean "go back": the only ones that ask before leaving a running live. */
 const BACK_ACTIONS = new Set(['GO_BACK', 'POP', 'POP_TO_TOP']);
@@ -86,7 +96,7 @@ function StatusPill({ state }: Readonly<{ state: StreamingState }>) {
             ? colors.danger
             : state === 'creating' || state === 'connecting' || state === 'reconnecting'
               ? colors.warning
-              : withAlpha(colors.onBrand, 0.7);
+              : colors.onDark;
 
     return (
         <View
@@ -112,7 +122,7 @@ function Placeholder({ state }: Readonly<{ state: StreamingState }>) {
             {loading ? (
                 <ActivityIndicator size="large" color={colors.orange} />
             ) : (
-                <Ionicons name="videocam-outline" size={64} color={withAlpha(colors.onBrand, 0.7)} />
+                <Ionicons name="videocam-outline" size={64} color={withAlpha(colors.onDark, 0.7)} />
             )}
             <Text style={styles.placeholderText}>{t(PLACEHOLDER_KEYS[state])}</Text>
         </View>
@@ -125,6 +135,7 @@ function RoundControl({
     onPress,
     active = false,
     accent = false,
+    badge = false,
     disabled = false,
     testID,
 }: Readonly<{
@@ -134,6 +145,8 @@ function RoundControl({
     active?: boolean;
     /** Highlighted in the brand color (a toggle that is on, as opposed to a muted mic/camera). */
     accent?: boolean;
+    /** Dot: something new behind this button */
+    badge?: boolean;
     disabled?: boolean;
     testID?: string;
 }>) {
@@ -148,7 +161,8 @@ function RoundControl({
             testID={testID}
             style={[styles.roundControl, active && styles.roundControlActive, accent && styles.roundControlAccent, disabled && { opacity: 0.4 }]}
         >
-            <Ionicons name={icon} size={22} color={accent ? colors.orange : active ? colors.danger : colors.onBrand} />
+            <Ionicons name={icon} size={22} color={accent ? colors.orange : active ? colors.danger : colors.onDark} />
+            {badge ? <View style={styles.roundBadge} testID={`${testID}-badge`} /> : null}
         </Pressable>
     );
 }
@@ -177,7 +191,6 @@ export default function LiveStreamingScreen() {
     // The Studio's description and thumbnail come from memory (see liveDraft); route params stay as a fallback.
     const draft = getLiveDraft(firstParam(params.draft));
     const liveDescription = sanitizeLiveDescription(draft?.description ?? firstParam(params.description));
-    const liveTags = parseTags(firstParam(params.tags));
     const liveLevel = parseLevel(firstParam(params.level));
     const liveDuration = parseDuration(firstParam(params.durationMinutes));
     const liveThumbnail = parseThumbnailUrl(draft?.thumbnailUrl ?? firstParam(params.thumbnailUrl));
@@ -202,6 +215,7 @@ export default function LiveStreamingScreen() {
         toggleAudio,
         toggleVideo,
         switchCamera,
+        removeRemoteStream,
     } = useWebRTC();
 
     const [hasStarted, setHasStarted] = useState(false);
@@ -211,7 +225,14 @@ export default function LiveStreamingScreen() {
     const [fetchedDescription, setFetchedDescription] = useState<string | undefined>();
     // Whether the host keeps a replay of this live (known from the live itself, or from the Studio's choice).
     const [fetchedReplayEnabled, setFetchedReplayEnabled] = useState<boolean | undefined>();
-    const [recipeOpen, setRecipeOpen] = useState(false);
+    // Tags of the live: kept here until it is created, saved at once on a live that exists.
+    const [liveTags, setLiveTags] = useState<string[]>(() => parseTags(firstParam(params.tags)));
+    const [fetchedStatus, setFetchedStatus] = useState<LiveStatus | undefined>();
+    const [openPanel, setOpenPanel] = useState<PanelName | null>(null);
+    const [chatCount, setChatCount] = useState(0);
+    const [seenChatCount, setSeenChatCount] = useState(0);
+    const user = useSessionUser();
+    const keyboardVisible = useKeyboardVisible();
     const { height: windowHeight } = useWindowDimensions();
     useEffect(() => {
         if (!targetRoomId) return;
@@ -221,6 +242,8 @@ export default function LiveStreamingScreen() {
                 if (cancelled) return;
                 setFetchedDescription(live.description);
                 setFetchedReplayEnabled(live.replay_enabled);
+                setFetchedStatus(live.status);
+                if (live.tags) setLiveTags(live.tags.map((tag) => tag.name));
             })
             .catch(() => {
                 // The recipe is a bonus: the broadcast works without it.
@@ -237,28 +260,46 @@ export default function LiveStreamingScreen() {
 
     const active = state === 'creating' || state === 'connecting' || state === 'live' || state === 'reconnecting';
     const failed = state === 'error' || state === 'disconnected';
-    // The recipe opens under the video (which shrinks to the top) instead of covering the live.
-    const splitRecipe = recipeOpen && active && !!recipe && cooking.ready;
+    const liveRoomId = roomId ?? targetRoomId;
+    // The recipe and the chat open under the video (which shrinks to the top) instead of covering the live.
+    const recipeOpen = openPanel === 'recipe' && active && !!recipe && cooking.ready;
+    const chatOpen = openPanel === 'chat' && active && !!liveRoomId;
+    const split = recipeOpen || chatOpen;
+    const typing = chatOpen && keyboardVisible;
+    const hasUnreadChat = !chatOpen && chatCount > seenChatCount;
 
-    const primaryRemoteStream =
-        remoteStreams.find((stream: any) => {
-            const videoTracks = typeof stream?.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
-            return videoTracks.some((track: any) => track?.readyState === 'live' && track?.muted === false);
-        }) ??
-        remoteStreams.find((stream: any) => {
-            const videoTracks = typeof stream?.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
-            return videoTracks.some((track: any) => track?.readyState === 'live');
-        }) ??
-        remoteStreams[0] ??
-        null;
+    const togglePanel = (name: PanelName) => {
+        // What arrived while the chat was open has been read.
+        if (chatOpen) setSeenChatCount(chatCount);
+        setOpenPanel((open) => (open === name ? null : name));
+    };
 
-    const showRemotePip = !!localStream && !!primaryRemoteStream;
+    const saveTags = async (tags: string[]) => {
+        if (targetRoomId) {
+            const updated = await updateLiveTags(targetRoomId, tags);
+            setLiveTags(updated.tags?.map((tag) => tag.name) ?? tags);
+        } else {
+            setLiveTags(tags);
+        }
+    };
 
-    const primaryRemoteRenderKey = primaryRemoteStream
-        ? `${(primaryRemoteStream as any).id}-${((primaryRemoteStream as any).getVideoTracks?.() || [])
-              .map((track: any) => `${track.id}:${track.readyState}:${track.muted}`)
-              .join('|')}`
-        : 'no-remote';
+    const kick = (stream: MediaStream) =>
+        confirmAction({
+            title: t('broadcast.kickParticipant'),
+            message: t('broadcast.kickConfirm'),
+            confirmLabel: t('broadcast.kickParticipant'),
+            cancelLabel: t('common.cancel'),
+            destructive: true,
+            onConfirm: async () => {
+                if (!liveRoomId) return;
+                try {
+                    await kickParticipant(liveRoomId, stream.id);
+                    removeRemoteStream(stream.id);
+                } catch {
+                    toast.error(t('golive.kickError'), { force: true });
+                }
+            },
+        });
 
     const leaveScreen = useCallback(() => {
         if (router.canGoBack()) {
@@ -374,30 +415,21 @@ export default function LiveStreamingScreen() {
         return () => subscription.remove();
     }, [active, requestLeave]);
 
-    let mainVideo: React.ReactNode;
+    const tiles: VideoTile[] = remoteStreams.map((stream, index) => ({
+        id: stream.id,
+        stream,
+        label: t('broadcast.participantLabel', { index: index + 1 }),
+        onKick: isHost ? () => kick(stream) : undefined,
+    }));
     if (localStream) {
-        mainVideo = (
-            <StreamView
-                key={`local-main-${(localStream as any)?.id ?? 'stream'}`}
-                stream={localStream as unknown as MediaStream}
-                style={styles.mainVideo}
-                objectFit="cover"
-                mirror={isFrontCamera}
-                zOrder={0}
-            />
-        );
-    } else if (primaryRemoteStream) {
-        mainVideo = (
-            <StreamView
-                key={primaryRemoteRenderKey}
-                stream={primaryRemoteStream as unknown as MediaStream}
-                style={styles.mainVideo}
-                objectFit="cover"
-                zOrder={20}
-            />
-        );
-    } else {
-        mainVideo = <Placeholder state={state} />;
+        tiles.unshift({
+            id: 'local',
+            stream: localStream,
+            label: t('liveRoom.you'),
+            mirror: isFrontCamera,
+            cameraOff: isVideoMuted,
+            micOff: isAudioMuted,
+        });
     }
 
     const missingRoom = !isHost && !targetRoomId;
@@ -432,7 +464,7 @@ export default function LiveStreamingScreen() {
     } else if (active) {
         controls = (
             <View style={styles.controlsColumn}>
-                {localStream || recipe ? (
+                {localStream || recipe || liveRoomId ? (
                     <View style={styles.roundRow}>
                         {localStream ? (
                             <>
@@ -465,17 +497,27 @@ export default function LiveStreamingScreen() {
                                 icon="restaurant-outline"
                                 label={t(recipeOpen ? 'live.recipe.close' : 'live.recipe.open')}
                                 accent={recipeOpen}
-                                onPress={() => setRecipeOpen((open) => !open)}
+                                onPress={() => togglePanel('recipe')}
                                 testID="open-recipe"
+                            />
+                        ) : null}
+                        {liveRoomId ? (
+                            <RoundControl
+                                icon="chatbubble-outline"
+                                label={t(chatOpen ? 'golive.chat.close' : hasUnreadChat ? 'golive.chat.unread' : 'golive.chat.open')}
+                                accent={chatOpen}
+                                badge={hasUnreadChat}
+                                onPress={() => togglePanel('chat')}
+                                testID="open-chat"
                             />
                         ) : null}
                     </View>
                 ) : null}
                 <Button
-                    label={t(isHost ? 'broadcast.stopLive' : 'broadcast.leave')}
+                    label={t(isHost ? 'broadcast.stopLive' : 'broadcast.leaveLive')}
                     variant="danger"
                     onPress={requestLeave}
-                    icon={<Ionicons name="stop-circle-outline" size={20} color={colors.onBrand} />}
+                    icon={<Ionicons name="stop-circle-outline" size={20} color={colors.onDark} />}
                     style={styles.mainButton}
                     testID="stop-live"
                 />
@@ -503,6 +545,8 @@ export default function LiveStreamingScreen() {
     return (
         <View style={styles.root}>
             <RecordingConsentModal visible={consentRequired} onAccept={acceptRecording} onCancel={leaveScreen} />
+            {/* This screen is black in both themes. */}
+            <StatusBar style="light" />
             <SafeAreaView style={styles.safe}>
                 <View style={styles.header}>
                     <Pressable
@@ -512,7 +556,7 @@ export default function LiveStreamingScreen() {
                         style={styles.backButton}
                         testID="back-button"
                     >
-                        <Ionicons name="arrow-back" size={24} color={colors.onBrand} />
+                        <Ionicons name="arrow-back" size={24} color={colors.onDark} />
                     </Pressable>
                     <StatusPill state={state} />
                     <View style={styles.headerInfo}>
@@ -527,31 +571,19 @@ export default function LiveStreamingScreen() {
                     </View>
                 </View>
 
-                {isHost && liveTitle && !splitRecipe ? (
+                {isHost && liveTitle && !split ? (
                     <Text style={styles.liveTitle} numberOfLines={2} testID="live-title">
                         {liveTitle}
                     </Text>
                 ) : null}
 
-                <View style={[styles.videoContainer, splitRecipe && { flex: 0, height: Math.round(windowHeight * 0.3) }]}>
-                    {mainVideo}
-
-                    {showRemotePip ? (
-                        <View style={styles.pipContainer}>
-                            <StreamView
-                                key={`remote-pip-${primaryRemoteRenderKey}`}
-                                stream={primaryRemoteStream as unknown as MediaStream}
-                                style={styles.pipVideo}
-                                objectFit="cover"
-                                zOrder={30}
-                            />
-                        </View>
-                    ) : null}
+                <View style={[styles.videoContainer, split && { flex: 0, height: Math.round(windowHeight * (typing ? 0.16 : 0.3)) }]}>
+                    {tiles.length > 0 ? <VideoGrid tiles={tiles} /> : <Placeholder state={state} />}
 
                     {__DEV__ ? (
                         <View style={styles.debugOverlay} pointerEvents="none">
                             <Text style={styles.debugText}>
-                                {`remoteStreams=${remoteStreams.length} primary=${primaryRemoteStream ? 'yes' : 'no'} state=${state}`}
+                                {`remoteStreams=${remoteStreams.length} state=${state}`}
                             </Text>
                         </View>
                     ) : null}
@@ -585,23 +617,41 @@ export default function LiveStreamingScreen() {
                     </Text>
                 ) : null}
 
-                <View style={[styles.controls, splitRecipe && styles.controlsCompact]}>{controls}</View>
+                {isHost && !hasStarted && state === 'idle' && canStartHost && (!targetRoomId || (fetchedStatus && fetchedStatus !== 'ended')) ? (
+                    <LiveTagsCard tags={liveTags} onSave={saveTags} />
+                ) : null}
 
-                {splitRecipe && recipe ? (
+                {/* Typing a message: the chat gets the room of the controls, which come back with the keyboard closed. */}
+                {typing ? null : <View style={[styles.controls, split && styles.controlsCompact]}>{controls}</View>}
+
+                {/* Mounted for the whole live, hidden while closed: it keeps the messages and counts the new ones. */}
+                {active && liveRoomId ? (
+                    <View style={chatOpen ? styles.chatPanel : styles.hidden} testID="chat-drawer">
+                        <ChatPanel
+                            roomId={liveRoomId}
+                            signedIn
+                            username={user?.username}
+                            onSignIn={() => router.push('/login')}
+                            onCountChange={setChatCount}
+                        />
+                    </View>
+                ) : null}
+
+                {recipeOpen && recipe ? (
                     <View style={styles.recipePanel} testID="recipe-panel">
                         <View style={styles.recipePanelHeader}>
                             <Text style={styles.recipePanelTitle} accessibilityRole="header">
                                 {t('live.tab.recipe')}
                             </Text>
                             <Pressable
-                                onPress={() => setRecipeOpen(false)}
+                                onPress={() => setOpenPanel(null)}
                                 accessibilityRole="button"
                                 accessibilityLabel={t('live.recipe.close')}
                                 hitSlop={8}
                                 style={styles.recipeClose}
                                 testID="recipe-close"
                             >
-                                <Ionicons name="chevron-down" size={22} color={colors.onBrand} />
+                                <Ionicons name="chevron-down" size={22} color={colors.onDark} />
                             </Pressable>
                         </View>
                         <ScrollView contentContainerStyle={styles.recipePanelContent}>
@@ -635,7 +685,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: withAlpha(colors.onBrand, 0.15),
+        backgroundColor: withAlpha(colors.onDark, 0.15),
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -662,16 +712,16 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         alignItems: 'flex-end',
     },
     headerTitle: {
-        color: colors.onBrand,
+        color: colors.onDark,
         fontSize: 13,
         fontWeight: '700',
     },
     roomText: {
-        color: withAlpha(colors.onBrand, 0.6),
+        color: withAlpha(colors.onDark, 0.6),
         fontSize: 11,
     },
     liveTitle: {
-        color: colors.onBrand,
+        color: colors.onDark,
         fontSize: 18,
         fontWeight: '800',
         paddingHorizontal: 16,
@@ -684,13 +734,9 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         margin: 12,
         backgroundColor: colors.video,
     },
-    mainVideo: {
-        flex: 1,
-        borderRadius: radii.lg,
-    },
     placeholder: {
         flex: 1,
-        backgroundColor: withAlpha(colors.onBrand, 0.08),
+        backgroundColor: withAlpha(colors.onDark, 0.08),
         borderRadius: radii.lg,
         justifyContent: 'center',
         alignItems: 'center',
@@ -698,20 +744,9 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         padding: 16,
     },
     placeholderText: {
-        color: withAlpha(colors.onBrand, 0.7),
+        color: withAlpha(colors.onDark, 0.7),
         fontSize: 14,
         textAlign: 'center',
-    },
-    pipContainer: {
-        position: 'absolute',
-        top: 12,
-        right: 12,
-    },
-    pipVideo: {
-        width: 120,
-        height: 90,
-        borderRadius: radii.md,
-        backgroundColor: colors.video,
     },
     debugOverlay: {
         position: 'absolute',
@@ -742,7 +777,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         gap: 4,
     },
     errorText: {
-        color: colors.onBrand,
+        color: colors.onDark,
         fontSize: 13,
         lineHeight: 18,
     },
@@ -797,24 +832,43 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         paddingTop: 4,
         paddingBottom: 24,
     },
+    chatPanel: {
+        flex: 1,
+        marginHorizontal: 12,
+        marginBottom: 12,
+        borderRadius: radii.card,
+        backgroundColor: colors.bg,
+    },
+    hidden: {
+        display: 'none',
+    },
     controlsColumn: {
         gap: 14,
     },
     roundRow: {
         flexDirection: 'row',
         justifyContent: 'center',
-        gap: 16,
+        gap: 12,
+    },
+    roundBadge: {
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: colors.live,
     },
     roundControl: {
         width: 52,
         height: 52,
         borderRadius: 26,
-        backgroundColor: withAlpha(colors.onBrand, 0.16),
+        backgroundColor: withAlpha(colors.onDark, 0.16),
         alignItems: 'center',
         justifyContent: 'center',
     },
     roundControlActive: {
-        backgroundColor: withAlpha(colors.onBrand, 0.3),
+        backgroundColor: withAlpha(colors.onDark, 0.3),
     },
     roundControlAccent: {
         backgroundColor: withAlpha(colors.orange, 0.22),
@@ -825,7 +879,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         alignSelf: 'stretch',
     },
     recordingNotice: {
-        color: withAlpha(colors.onBrand, 0.75),
+        color: withAlpha(colors.onDark, 0.75),
         fontSize: 12,
         lineHeight: 17,
         textAlign: 'center',

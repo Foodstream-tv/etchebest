@@ -1,30 +1,13 @@
-/** Catalog tags shared with the web (front-web `watch/page.tsx` TAGS and `HomeHero.tsx` TAG_GROUPS). */
+/** Catalog tags shared with the web (front-web/src/lib/tagGroups.ts). */
 
 export const ALL_TAG = 'Tout';
 
 /** Separator used to pass several tags in one route param (`tags=Asiatique|Healthy`). */
 export const TAGS_SEPARATOR = '|';
 
-/** Tag chips of the Lives / Replays screens. */
-export const LIVE_TAGS = [
-  'Asiatique',
-  'Africain',
-  'Européen',
-  'Américain',
-  'Français',
-  'Italien',
-  'Coréen',
-  'Japonais',
-  'Végétarien',
-  'Pâtisserie',
-  'Street Food',
-  'BBQ',
-  'Healthy',
-] as const;
-
 export type TagGroupKey = 'cuisine' | 'dishType' | 'format';
 
-/** Filter groups of the Home hero (web `HomeFiltersSelect`). `labelKey` is a shared i18n key. */
+/** Filter groups of the Home, Lives and Replays screens (web `HomeFiltersSelect`). `labelKey` is a shared i18n key. */
 export const TAG_GROUPS: ReadonlyArray<{
   key: TagGroupKey;
   labelKey: 'home.hero.group.cuisine' | 'home.hero.group.dishType' | 'home.hero.group.format';

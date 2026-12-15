@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
 
@@ -70,7 +70,6 @@ describe('VerifyScreen', () => {
     it('renders the web wording and the masked e-mail', () => {
         const { getByText, getAllByText, getByTestId } = render(<VerifyScreen />);
 
-        expect(getByText('Vérification')).toBeTruthy();
         expect(getByText('Confirmez votre compte')).toBeTruthy();
         expect(getByText('Entrez le code à 6 chiffres envoyé à j***n@mail.com.')).toBeTruthy();
         expect(getAllByText('j***n@mail.com').length).toBeGreaterThan(0);
@@ -131,7 +130,7 @@ describe('VerifyScreen', () => {
         await flush();
     });
 
-    it('success: profile loaded with the token, session saved, success view, then goes home', async () => {
+    it('success: profile loaded with the token, session saved, success view, then the welcome questions', async () => {
         mockedApi.verifyAccount.mockResolvedValueOnce({ message: 'ok', token: 'tok', user: { id: 'u1' } });
         mockedApi.getProfile.mockResolvedValueOnce(PROFILE);
 
@@ -147,7 +146,7 @@ describe('VerifyScreen', () => {
         expect(mockRouter.replace).not.toHaveBeenCalled();
 
         await advance(1200);
-        expect(mockRouter.replace).toHaveBeenCalledWith('/');
+        expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
     });
 
     it('goes to the login screen when the server confirms without a token', async () => {

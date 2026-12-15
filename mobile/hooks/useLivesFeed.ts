@@ -30,6 +30,8 @@ export type LivesFeed = {
     hasMore: boolean;
     refresh: () => Promise<void>;
     loadMore: () => Promise<void>;
+    /** Drops a live from the list at once (its host just deleted it) */
+    remove: (id: number) => void;
 };
 
 const DEFAULT_PAGE_SIZE = 12;
@@ -158,6 +160,13 @@ export function useLivesFeed({ q, tag, status, pageSize = DEFAULT_PAGE_SIZE, pol
         }
     }, []);
 
+    const remove = useCallback((id: number) => {
+        if (!livesRef.current.some((live) => live.id === id)) return;
+        livesRef.current = livesRef.current.filter((live) => live.id !== id);
+        setLives(livesRef.current);
+        setTotal((current) => Math.max(0, current - 1));
+    }, []);
+
     return {
         lives,
         total,
@@ -171,5 +180,6 @@ export function useLivesFeed({ q, tag, status, pageSize = DEFAULT_PAGE_SIZE, pol
         hasMore: filter ? pageRef.current * pageSize < total : lives.length < total,
         refresh,
         loadMore,
+        remove,
     };
 }

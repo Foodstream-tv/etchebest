@@ -2,7 +2,8 @@ import { Linking, Share } from 'react-native';
 import React from 'react';
 
 import LiveViewerScreen from '../live-viewer';
-import { act, fireEvent, renderWithProviders, screen, waitFor } from '@/test-utils/render';
+import { act, fireEvent, renderWithProviders, screen } from '@/test-utils/render';
+import { config } from '@/config/env';
 import authService from '@/services/auth';
 import { ApiError } from '@/services/http';
 import { getLiveByRoomId, LiveDTO } from '@/services/lives';
@@ -112,6 +113,11 @@ beforeEach(() => {
     signIn(viewerUser);
 });
 
+afterEach(() => jest.restoreAllMocks());
+
+/** The player of a running live is behind a switch, off by default as on the web. */
+const withLivePlayer = () => jest.replaceProperty(config as { liveViewer: boolean }, 'liveViewer', true);
+
 const RECIPE_MARKER = '---FOODSTREAM_RECIPE---';
 const recipeDescription = (extra: object = {}) =>
     `Une tarte maison\n\n${RECIPE_MARKER}\n${JSON.stringify({
@@ -164,7 +170,7 @@ describe('LiveViewerScreen - loading and errors', () => {
         expect(screen.getByText('Ma salle')).toBeTruthy();
         await act(async () => resolve(makeLive()));
         expect(screen.queryByLabelText('Chargement…')).toBeNull();
-        expect(screen.getByTestId('hls-player')).toBeTruthy();
+        expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
     });
 
     it('shows "not found" without a retry button on 404', async () => {
@@ -186,13 +192,13 @@ describe('LiveViewerScreen - loading and errors', () => {
             fireEvent.press(screen.getByText('Réessayer'));
         });
         expect(screen.queryByText('Impossible de charger ce live')).toBeNull();
-        expect(screen.getByTestId('hls-player')).toBeTruthy();
+        expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
     });
 
     it('falls back to the active room when the live record is missing', async () => {
         mockedGetLive.mockRejectedValue(new ApiError('nope', 404, null));
         await renderViewer();
-        expect(screen.getByTestId('hls-player')).toBeTruthy();
+        expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
         expect(screen.getByText('Salle Tarte')).toBeTruthy();
     });
 
@@ -204,7 +210,7 @@ describe('LiveViewerScreen - loading and errors', () => {
             await act(async () => {
                 jest.advanceTimersByTime(10_000);
             });
-            expect(screen.getByTestId('hls-player')).toBeTruthy();
+            expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
             expect(screen.queryByText('Impossible de charger ce live')).toBeNull();
         } finally {
             jest.useRealTimers();
@@ -244,7 +250,7 @@ describe('LiveViewerScreen - scheduled', () => {
         expect(screen.getByText('Vous êtes le créateur de ce live !')).toBeTruthy();
         expect(screen.queryByTestId('reservation-card')).toBeNull();
         fireEvent.press(screen.getByTestId('host-open-studio'));
-        expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/studio');
+        expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/live-streaming', params: { roomId: 'room-1', mode: 'host' } });
     });
 
     it('reserves a spot then shows the reserved state with a cancel action', async () => {
@@ -395,11 +401,31 @@ describe('LiveViewerScreen - scheduled', () => {
 });
 
 describe('LiveViewerScreen - live', () => {
-    it('renders the player with the encoded HLS url, the LIVE badge and the chat', async () => {
+    it('invites to cook with the chef, with the places taken, and plays nothing', async () => {
+        mockedGetRoom.mockResolvedValue(makeRoom({ participants: ['host-1', 'u2', 'u3'] }));
+        await renderViewer();
+        expect(screen.getByText('Chef Paul cuisine en direct')).toBeTruthy();
+        expect(screen.getByText('2 / 5 places prises')).toBeTruthy();
+        expect(screen.getByText('EN DIRECT')).toBeTruthy();
+        expect(screen.getByTestId('chat-panel')).toBeTruthy();
+        expect(screen.queryByTestId('hls-player')).toBeNull();
+    });
+
+    it('never plays their own live to the host, even with the player switched on', async () => {
+        withLivePlayer();
+        signIn({ id: 'host-1', email: 'h@test.fr', username: 'Chef Paul' });
+        await renderViewer();
+        expect(screen.queryByTestId('hls-player')).toBeNull();
+        expect(screen.getByTestId('live-host-studio')).toBeTruthy();
+    });
+
+    it('with the player switched on: the encoded HLS url, the LIVE badge, the chat and the kitchen in one row', async () => {
+        withLivePlayer();
         await renderViewer({ roomId: 'room 1/../x' });
         expect(screen.getByTestId('hls-player').props.children).toBe(
             'live|https://api.test/hls/room%201%2F..%2Fx/master.m3u8'
         );
+        expect(screen.getByTestId('kitchen-bar')).toBeTruthy();
         expect(screen.getByText('EN DIRECT')).toBeTruthy();
         expect(screen.getByTestId('chat-panel')).toBeTruthy();
         expect(screen.getByText('Salle Tarte')).toBeTruthy();
@@ -431,24 +457,22 @@ describe('LiveViewerScreen - live', () => {
         fireEvent.press(screen.getByTestId('live-signin-to-join'));
         expect(mockRouter.push).toHaveBeenCalledWith('/login');
         expect(mockedGetRoom).not.toHaveBeenCalled();
-        expect(screen.getByTestId('hls-player')).toBeTruthy();
+        expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
     });
 
-    it('shows the Studio shortcut instead of the join button to the host', async () => {
+    it('takes the host to their own room instead of offering to join', async () => {
         signIn({ id: 'host-1', email: 'h@test.fr', username: 'Chef Paul' });
         await renderViewer();
         expect(screen.queryByTestId('live-join')).toBeNull();
-        // explains why there is no join button (same account on two devices is a common test setup)
-        expect(screen.getByTestId('live-host-notice')).toBeTruthy();
         fireEvent.press(screen.getByTestId('live-host-studio'));
-        expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/studio');
+        expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/live-streaming', params: { roomId: 'room-1', mode: 'host' } });
     });
 
-    it('shows "room full" instead of the join button when there is no spot left', async () => {
+    it('says the kitchen is full instead of the join button when there is no spot left', async () => {
         mockedGetRoom.mockResolvedValue(makeRoom({ participants: ['host-1', 'a', 'b', 'c', 'd', 'e'] }));
         await renderViewer();
         expect(screen.queryByTestId('live-join')).toBeNull();
-        expect(screen.getByText('Salle complète')).toBeTruthy();
+        expect(screen.getByTestId('live-kitchen-full')).toBeTruthy();
     });
 
     it('still lets a registered co-streamer join a full room', async () => {
@@ -474,11 +498,12 @@ describe('LiveViewerScreen - live', () => {
         await act(async () => {
             fireEvent.press(screen.getByTestId('live-share'));
         });
-        expect(screen.getByTestId('hls-player')).toBeTruthy();
+        expect(screen.getByTestId('kitchen-panel')).toBeTruthy();
         share.mockRestore();
     });
 
     it('moves from the player to the replay state when the live ends while watching', async () => {
+        withLivePlayer();
         jest.useFakeTimers();
         try {
             await renderViewer();
@@ -488,7 +513,7 @@ describe('LiveViewerScreen - live', () => {
                 jest.advanceTimersByTime(10_000);
             });
             expect(screen.queryByTestId('hls-player')).toBeNull();
-            expect(screen.getByText('Ce live est actuellement hors ligne ou terminé.')).toBeTruthy();
+            expect(screen.getByText('Aucune rediffusion disponible pour ce live')).toBeTruthy();
         } finally {
             jest.useRealTimers();
         }
@@ -496,10 +521,10 @@ describe('LiveViewerScreen - live', () => {
 });
 
 describe('LiveViewerScreen - ended', () => {
-    it('shows an offline message when there is no replay', async () => {
+    it('says when an ended live has no replay', async () => {
         mockedGetLive.mockResolvedValue(makeLive({ status: 'ended', has_replay: false }));
         await renderViewer();
-        expect(screen.getByText('Ce live est actuellement hors ligne ou terminé.')).toBeTruthy();
+        expect(screen.getByText('Aucune rediffusion disponible pour ce live')).toBeTruthy();
         expect(screen.queryByTestId('hls-player')).toBeNull();
         expect(screen.queryByTestId('chat-panel')).toBeNull();
     });
@@ -523,13 +548,29 @@ describe('LiveViewerScreen - ended', () => {
         mockedGetLive.mockResolvedValue(makeLive({ status: 'ended', has_replay: true, replay_url: 'javascript:alert(1)' }));
         await renderViewer();
         expect(screen.queryByTestId('hls-player')).toBeNull();
-        expect(screen.getByTestId('replay-preparing')).toBeTruthy();
+        expect(screen.getByTestId('replay-unavailable')).toBeTruthy();
     });
 
-    it('says the replay is being prepared when it is flagged but has no url yet', async () => {
+    it('shows the views and the date of a replay', async () => {
+        mockedGetLive.mockResolvedValue(
+            makeLive({ status: 'ended', has_replay: true, replay_url: '/replays/1.mp4', view_count: 1, ended_at: '2030-05-12T18:00:00.000Z' })
+        );
+        await renderViewer();
+        expect(screen.getByText('1 vue')).toBeTruthy();
+        expect(screen.getByText('Publié le 12 mai 2030')).toBeTruthy();
+    });
+
+    it('says a withdrawn replay is gone', async () => {
+        mockedGetLive.mockResolvedValue(makeLive({ status: 'ended', has_replay: true, replay_removed: true }));
+        await renderViewer();
+        expect(screen.getByText('Ce replay a été retiré.')).toBeTruthy();
+        expect(screen.queryByTestId('replay-unavailable')).toBeNull();
+    });
+
+    it('says no replay is available when it is flagged but has no url', async () => {
         mockedGetLive.mockResolvedValue(makeLive({ status: 'ended', has_replay: true }));
         await renderViewer();
-        expect(screen.getByText('Rediffusion en préparation')).toBeTruthy();
+        expect(screen.getByText('Aucune rediffusion disponible pour ce live')).toBeTruthy();
     });
 });
 

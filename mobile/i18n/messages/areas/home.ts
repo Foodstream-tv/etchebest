@@ -14,6 +14,7 @@ export const fr = {
     'search.livesHeading': 'Lives',
     'search.error': 'La recherche a échoué.',
     'replays.noReplayYet': 'Pas encore de rediffusion',
+    'replays.deleteError': 'Impossible de supprimer cette rediffusion.',
 } as const;
 
 export const en: Record<keyof typeof fr, string> = {
@@ -30,4 +31,5 @@ export const en: Record<keyof typeof fr, string> = {
     'search.livesHeading': 'Lives',
     'search.error': 'Search failed.',
     'replays.noReplayYet': 'No replay yet',
+    'replays.deleteError': 'Unable to delete this replay.',
 };

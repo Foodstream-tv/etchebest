@@ -1,10 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import AppHeader from '@/components/home/AppHeader';
+import { THEME_TOGGLE_CLEARANCE } from '@/components/app/ThemeToggleButton';
+import FilterButton from '@/components/home/FilterButton';
 import FiltersSheet from '@/components/home/FiltersSheet';
+import GoLiveIncentive from '@/components/home/GoLiveIncentive';
+import HomeFooter from '@/components/home/HomeFooter';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -91,8 +93,17 @@ export default function HomeScreen() {
 
     const submitSearch = () => openLives({ q: query.trim() || undefined, tags: tags.length > 0 ? tags.join(TAGS_SEPARATOR) : undefined });
 
+    // "Regarde, cuisine, partage." -> the last word goes on its own line, in italic (web `HomeHero`).
+    const title = t('home.hero.title');
+    const splitAt = title.lastIndexOf(', ');
+    const titleStart = splitAt > 0 ? title.slice(0, splitAt + 1) : title;
+    const titleEnd = splitAt > 0 ? title.slice(splitAt + 2) : '';
+
+    // Nothing live and nothing searched for: the section invites to go live instead of announcing an empty list.
+    const showIncentive = !loading && !error && featured.length === 0 && !filtersActive;
+
     return (
-        <Screen testID="home-screen">
+        <Screen edges={[]} testID="home-screen">
             <ScrollView
                 contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
@@ -108,11 +119,15 @@ export default function HomeScreen() {
                     />
                 }
             >
-                <AppHeader />
-
                 <View style={styles.hero}>
                     <Text style={styles.heroTitle} accessibilityRole="header">
-                        {t('home.hero.title')}
+                        {titleStart}
+                        {titleEnd ? (
+                            <Text style={styles.heroTitleEnd}>
+                                {'\n'}
+                                {titleEnd}
+                            </Text>
+                        ) : null}
                     </Text>
                     <Text style={styles.heroSubtitle}>{t('home.hero.subtitle')}</Text>
 
@@ -123,74 +138,76 @@ export default function HomeScreen() {
                             onChangeText={setQuery}
                             placeholder={t('home.hero.searchPlaceholder')}
                             onSubmit={submitSearch}
+                            style={styles.searchBar}
                         />
                         <View style={styles.searchActions}>
-                            <Button label={t('home.hero.discover')} onPress={submitSearch} style={styles.discover} testID="home-discover" />
-                            <Pressable
-                                onPress={() => setFiltersOpen(true)}
-                                style={[styles.filterButton, tags.length > 0 && styles.filterButtonActive]}
-                                accessibilityRole="button"
-                                accessibilityLabel={t('home.hero.filters')}
-                                testID="home-filters"
-                            >
-                                <Ionicons name="options-outline" size={20} color={tags.length > 0 ? colors.onBrand : colors.text} />
-                                {tags.length > 0 ? <Text style={styles.filterCount}>{tags.length}</Text> : null}
-                            </Pressable>
+                            <Button label={t('home.hero.discover')} onPress={submitSearch} style={[styles.discover, styles.pill]} testID="home-discover" />
+                            <FilterButton count={tags.length} onPress={() => setFiltersOpen(true)} style={styles.pill} testID="home-filters" />
                         </View>
                     </Card>
+
+                    <Image
+                        source={require('@/assets/images/home-hero.webp')}
+                        style={styles.illustration}
+                        resizeMode="contain"
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                    />
                 </View>
 
-                <View style={styles.section}>
-                    <SectionHeader
-                        tag={t('common.live')}
-                        tagIcon="flame"
-                        title={t('home.featured.title')}
-                        subtitle={t('home.featured.desc')}
-                        actionLabel={t('home.featured.viewAll')}
-                        onAction={() => openLives({ q: debouncedQuery || undefined, tags: tags.length > 0 ? tags.join(TAGS_SEPARATOR) : undefined })}
-                    />
-                    {loading ? (
-                        <View accessibilityRole="progressbar" accessibilityLabel={t('home.featured.loadingAria')} style={styles.skeletons}>
-                            {[0, 1].map((key) => (
-                                <Card key={key}>
-                                    <Skeleton height={170} radius={0} />
-                                    <View style={styles.skeletonBody}>
-                                        <Skeleton height={16} width="75%" />
-                                        <Skeleton height={12} width="45%" />
-                                    </View>
-                                </Card>
-                            ))}
-                        </View>
-                    ) : error && featured.length === 0 ? (
-                        <Card>
-                            <ErrorState title={t('watch.loadError')} error={error} onRetry={() => void load()} testID="home-error" />
-                        </Card>
-                    ) : featured.length > 0 ? (
-                        <View style={styles.liveList}>
-                            {featured.map((live) => (
-                                <LiveCard key={live.id} live={live} onPress={openLive} />
-                            ))}
-                        </View>
-                    ) : (
-                        <Card>
-                            <EmptyState
-                                icon="radio-outline"
-                                title={t('home.featured.empty')}
-                                description={filtersActive ? t('home.empty') : t('home.hero.noLiveDesc')}
-                                actionLabel={filtersActive ? t('home.hero.resetFilters') : t('home.hero.goToStudio')}
-                                onAction={() => {
-                                    if (filtersActive) {
+                {showIncentive ? (
+                    <View style={styles.section}>
+                        <GoLiveIncentive />
+                    </View>
+                ) : (
+                    <View style={styles.section}>
+                        <SectionHeader
+                            tag={t('common.live')}
+                            tagIcon="flame"
+                            title={t('home.featured.title')}
+                            subtitle={t('home.featured.desc')}
+                            actionLabel={t('home.featured.viewAll')}
+                            onAction={() => openLives({ q: debouncedQuery || undefined, tags: tags.length > 0 ? tags.join(TAGS_SEPARATOR) : undefined })}
+                        />
+                        {loading ? (
+                            <View accessibilityRole="progressbar" accessibilityLabel={t('home.featured.loadingAria')} style={styles.skeletons}>
+                                {[0, 1].map((key) => (
+                                    <Card key={key}>
+                                        <Skeleton height={170} radius={0} />
+                                        <View style={styles.skeletonBody}>
+                                            <Skeleton height={16} width="75%" />
+                                            <Skeleton height={12} width="45%" />
+                                        </View>
+                                    </Card>
+                                ))}
+                            </View>
+                        ) : error && featured.length === 0 ? (
+                            <Card>
+                                <ErrorState title={t('watch.loadError')} error={error} onRetry={() => void load()} testID="home-error" />
+                            </Card>
+                        ) : featured.length > 0 ? (
+                            <View style={styles.liveList}>
+                                {featured.map((live) => (
+                                    <LiveCard key={live.id} live={live} onPress={openLive} />
+                                ))}
+                            </View>
+                        ) : (
+                            <Card>
+                                <EmptyState
+                                    icon="radio-outline"
+                                    title={t('home.featured.empty')}
+                                    description={t('home.empty')}
+                                    actionLabel={t('home.hero.resetFilters')}
+                                    onAction={() => {
                                         setQuery('');
                                         setTags([]);
-                                    } else {
-                                        router.push('/(tabs)/studio' as never);
-                                    }
-                                }}
-                                testID="home-empty"
-                            />
-                        </Card>
-                    )}
-                </View>
+                                    }}
+                                    testID="home-empty"
+                                />
+                            </Card>
+                        )}
+                    </View>
+                )}
 
                 <View style={styles.section}>
                     <SectionHeader
@@ -248,6 +265,8 @@ export default function HomeScreen() {
                         </ScrollView>
                     </View>
                 ) : null}
+
+                <HomeFooter />
             </ScrollView>
 
             <FiltersSheet visible={filtersOpen} value={tags} onClose={() => setFiltersOpen(false)} onApply={setTags} />
@@ -255,9 +274,10 @@ export default function HomeScreen() {
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     content: {
-        paddingBottom: 32,
+        paddingTop: 12,
+        paddingBottom: THEME_TOGGLE_CLEARANCE,
     },
     hero: {
         paddingHorizontal: 20,
@@ -265,10 +285,15 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     heroTitle: {
         color: colors.text,
-        fontSize: 34,
-        fontWeight: '700',
+        fontSize: 42,
+        fontFamily: fonts.display,
         letterSpacing: -0.8,
-        lineHeight: 38,
+        lineHeight: 46,
+        // Android cuts the descenders of the last line when the line height is tighter than the font's.
+        paddingBottom: 8,
+    },
+    heroTitleEnd: {
+        fontFamily: fonts.displayItalic,
     },
     heroSubtitle: {
         color: colors.muted,
@@ -278,8 +303,23 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     searchCard: {
         marginTop: 20,
-        padding: 12,
-        gap: 12,
+        padding: 8,
+        gap: 8,
+        borderRadius: 24,
+        borderColor: colors.fieldBorder,
+        backgroundColor: colors.field,
+    },
+    searchBar: {
+        borderWidth: 0,
+        backgroundColor: 'transparent',
+    },
+    pill: {
+        borderRadius: radii.pill,
+    },
+    illustration: {
+        width: '100%',
+        height: 260,
+        marginTop: 12,
     },
     searchActions: {
         flexDirection: 'row',
@@ -287,28 +327,6 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     discover: {
         flex: 1,
-    },
-    filterButton: {
-        minWidth: 52,
-        minHeight: 52,
-        flexDirection: 'row',
-        gap: 6,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-        paddingHorizontal: 14,
-    },
-    filterButtonActive: {
-        backgroundColor: colors.orange,
-        borderColor: colors.orange,
-    },
-    filterCount: {
-        color: colors.onBrand,
-        fontSize: 14,
-        fontWeight: '700',
     },
     section: {
         paddingHorizontal: 20,

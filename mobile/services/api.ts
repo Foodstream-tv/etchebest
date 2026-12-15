@@ -165,6 +165,15 @@ class ApiService {
     });
   }
 
+  /** Sets a new password with the token of the reset e-mail; every session opened before is ended. */
+  async resetPassword(token: string, password: string): Promise<{ message: string }> {
+    return request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      auth: 'none',
+      body: { token, password },
+    });
+  }
+
   async getProfile(token?: string): Promise<UserProfile> {
     return this.authed<UserProfile>('/users/me', { method: 'GET' }, token);
   }

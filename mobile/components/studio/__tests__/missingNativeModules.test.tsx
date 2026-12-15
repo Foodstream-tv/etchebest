@@ -15,7 +15,6 @@ jest.mock('@/utils/optionalNative', () => ({
 const form: StudioForm = {
     title: 'Pasta',
     description: '',
-    tags: [],
     level: 'Débutant',
     recipe: EMPTY_RECIPE,
     date: '2030-05-12',

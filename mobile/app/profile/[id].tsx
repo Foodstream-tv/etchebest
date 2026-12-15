@@ -207,7 +207,7 @@ export default function PublicProfileScreen(): React.JSX.Element {
 	);
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
 	content: {
 		padding: 18,
 		paddingBottom: 32,
@@ -234,7 +234,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
 	title: {
 		color: colors.text,
 		fontSize: 22,
-		fontWeight: '700',
+		fontFamily: fonts.display,
 	},
 	skeletons: {
 		gap: 16,
