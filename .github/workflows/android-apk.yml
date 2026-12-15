@@ -1,0 +1,110 @@
+name: Android APK
+
+# Builds the Android app on Expo's servers (profile "preview" of mobile/eas.json, which talks to the production
+# API) and attaches the APK to a GitHub release. Runs for every release (release-please.yml), or by hand from the
+# Actions tab with the tag of an existing release, to retry a failed build.
+#
+# Needs the EXPO_TOKEN secret (see eas-build.yml). Without it, the release stays without an APK.
+# The build is signed with the Android key kept by EAS: every APK updates the previous one on the phone. The
+# summary of the run gives the SHA-1 of that key, which Google sign-in needs (README, "Application mobile").
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de la release (ex. v0.3.0)
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions:
+  contents: write # upload to the release
+
+concurrency:
+  group: android-apk-${{ inputs.tag }}
+
+jobs:
+  apk:
+    name: Build and attach the APK
+    runs-on: ubuntu-latest
+    # The build itself takes about 15 minutes; the rest is the waiting line on Expo's servers.
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Skip without EXPO_TOKEN
+        if: env.EXPO_TOKEN == ''
+        run: 'echo "::warning::EXPO_TOKEN is not set: no APK for this release (see the comment at the top of eas-build.yml)."'
+
+      - name: Check that the release exists
+        if: env.EXPO_TOKEN != ''
+        run: gh release view "$TAG" --json tagName
+
+      - uses: actions/checkout@v7
+        if: env.EXPO_TOKEN != ''
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      # A release build without an API url cannot sign anybody in: better no APK than that one.
+      - name: Read the API url of the build
+        if: env.EXPO_TOKEN != ''
+        run: |
+          url="$(jq -er '.build.preview.env.EXPO_PUBLIC_API_BASE_URL' mobile/eas.json)"
+          [[ "$url" == https://* ]] || { echo "::error::EXPO_PUBLIC_API_BASE_URL must be an https url"; exit 1; }
+          echo "API_URL=$url" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@v9
+        if: env.EXPO_TOKEN != ''
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        if: env.EXPO_TOKEN != ''
+        working-directory: mobile
+        run: npm ci
+
+      - name: Build on EAS and wait for it
+        if: env.EXPO_TOKEN != ''
+        working-directory: mobile
+        run: eas build --profile preview --platform android --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+
+      - name: Download the APK
+        if: env.EXPO_TOKEN != ''
+        run: |
+          url="$(jq -er '.[0].artifacts | .applicationArchiveUrl // .buildUrl' "$RUNNER_TEMP/build.json")"
+          apk="$RUNNER_TEMP/foodstream-$TAG.apk"
+          curl -fsSL --retry 3 -o "$apk" "$url"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Check the APK
+        if: env.EXPO_TOKEN != ''
+        run: |
+          unzip -p "$APK" assets/index.android.bundle > "$RUNNER_TEMP/bundle"
+          grep -aqF "$API_URL" "$RUNNER_TEMP/bundle" || { echo "::error::$API_URL is not in the APK"; exit 1; }
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs"
+          {
+            echo "### foodstream-$TAG.apk"
+            echo "- API: $API_URL"
+            echo "- Size: $(du -h "$APK" | cut -f1)"
+            echo "- SHA-256 of the file: $(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "- SHA-1 of the signing key: $(sed -n 's/.*SHA-1 digest: //p' "$RUNNER_TEMP/certs" | head -n 1 | fold -w2 | paste -sd: | tr a-f A-F)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach the APK to the release
+        if: env.EXPO_TOKEN != ''
+        run: gh release upload "$TAG" "$APK" --clobber

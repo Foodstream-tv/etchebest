@@ -38,12 +38,11 @@ jobs:
         env:
           RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-  # A release gets an Android preview build (an APK to install from the EAS page).
-  android-preview:
+  # A release gets its Android APK, attached to it.
+  android-apk:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
-    uses: ./.github/workflows/eas-build.yml
+    uses: ./.github/workflows/android-apk.yml
     with:
-      profile: preview
-      platform: android
+      tag: ${{ needs.release-please.outputs.tag_name }}
     secrets: inherit
