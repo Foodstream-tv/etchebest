@@ -437,7 +437,11 @@ export default function ReplayDetailPage() {
                     aria-live="polite"
                     className="rounded-full bg-white/95 px-5 py-3 text-sm font-bold text-gray-950 shadow-2xl"
                   >
-                    {t("replays.preparing")}
+                    {/* An ended live gets its replay in the same update that ends it: without one by
+                        then, none is coming (not kept, removed, or it failed). */}
+                    {replay.status === "ended" || replay.replay_removed
+                      ? t("replays.unavailable")
+                      : t("replays.preparing")}
                   </div>
                 </div>
               </>

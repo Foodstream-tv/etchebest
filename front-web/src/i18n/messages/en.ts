@@ -81,6 +81,7 @@ export const en: Record<keyof typeof fr, string> = {
   "replays.viewsLabel": "Views",
   "replays.publishedOn": "Published on",
   "replays.preparing": "Replay being prepared",
+  "replays.unavailable": "No replay available for this live",
   "replays.noDesc": "No description for this replay.",
 
   // Profile

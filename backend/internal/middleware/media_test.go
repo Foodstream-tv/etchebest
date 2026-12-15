@@ -49,7 +49,7 @@ func TestMediaHeadersLive(t *testing.T) {
 
 func TestMediaHeadersReplay(t *testing.T) {
 	playlist := serve(t, false, "master.m3u8")
-	if got := playlist.Header().Get("Cache-Control"); got != "public, max-age=3600" {
+	if got := playlist.Header().Get("Cache-Control"); got != "no-cache" {
 		t.Fatalf("replay playlist cache = %q", got)
 	}
 	segment := serve(t, false, "index0.ts")
