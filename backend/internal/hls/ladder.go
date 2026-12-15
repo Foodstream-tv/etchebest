@@ -62,17 +62,29 @@ func scaleFilter(short int) string {
 	return fmt.Sprintf("scale=w='if(gt(iw,ih),-2,%[1]d)':h='if(gt(iw,ih),%[1]d,-2)'", short)
 }
 
-// filterGraph is the -filter_complex of the ladder: one decode, one fps conversion, N scalings.
+// audioResample keeps the audio in step with the wall clock: WebRTC audio has gaps and jitter, and the AAC
+// encoders want a continuous stream starting at 0.
+const audioResample = "aresample=async=1:first_pts=0"
+
+// filterGraph is the -filter_complex of the ladder: one decode, one fps conversion, N scalings, and the
+// audio resampled once then split for each rendition.
+//
+// The audio must be filtered in this graph and not with -af: FFmpeg 9 stalls a command that mixes
+// -filter_complex with a simple filter on the same input (every output waits for "filtered frames" that never
+// come), so a live recorded nothing at all and its replay was lost.
 func (l Ladder) filterGraph() string {
 	n := len(l.Rungs)
-	labels := make([]string, n)
-	for i := range labels {
-		labels[i] = fmt.Sprintf("[v%d]", i)
+	vLabels := make([]string, n)
+	aLabels := make([]string, n)
+	for i := range vLabels {
+		vLabels[i] = fmt.Sprintf("[v%d]", i)
+		aLabels[i] = fmt.Sprintf("[a%d]", i)
 	}
-	parts := []string{fmt.Sprintf("[0:v]fps=30,split=%d%s", n, strings.Join(labels, ""))}
+	parts := []string{fmt.Sprintf("[0:v]fps=30,split=%d%s", n, strings.Join(vLabels, ""))}
 	for i, r := range l.Rungs {
 		parts = append(parts, fmt.Sprintf("[v%d]%s[v%dout]", i, scaleFilter(r.Short), i))
 	}
+	parts = append(parts, fmt.Sprintf("[0:a]%s,asplit=%d%s", audioResample, n, strings.Join(aLabels, "")))
 	return strings.Join(parts, ";")
 }
 
@@ -90,7 +102,7 @@ func (l Ladder) outputArgs() []string {
 	for i, r := range l.Rungs {
 		args = append(args,
 			"-map", fmt.Sprintf("[v%dout]", i),
-			"-map", "0:a?",
+			"-map", fmt.Sprintf("[a%d]", i),
 			fmt.Sprintf("-c:v:%d", i), "libx264",
 			fmt.Sprintf("-preset:v:%d", i), "veryfast",
 			fmt.Sprintf("-tune:v:%d", i), "zerolatency",

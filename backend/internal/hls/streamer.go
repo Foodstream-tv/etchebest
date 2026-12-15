@@ -111,9 +111,8 @@ func buildFFmpegArgs(sdpPath, hlsDir string, restart bool, ladder Ladder) []stri
 
 		"-fps_mode", "cfr",
 
+		// Video and audio filters both live in this graph: see filterGraph (no -af).
 		"-filter_complex", ladder.filterGraph(),
-
-		"-af", "aresample=async=1:first_pts=0",
 	}
 	args = append(args, ladder.outputArgs()...)
 	args = append(args,

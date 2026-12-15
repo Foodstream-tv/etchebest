@@ -32,6 +32,17 @@ func TestTheFilterGraphNeverPadsAndNamesEveryRendition(t *testing.T) {
 		if got := strings.Count(joined, "libx264"); got != len(l.Rungs) {
 			t.Errorf("%s: %d encodes for %d renditions", l.Name, got, len(l.Rungs))
 		}
+		// FFmpeg 9 records nothing when -filter_complex is mixed with a simple filter: all filtering is in the graph.
+		for _, a := range args {
+			if a == "-af" || a == "-vf" || a == "-filter:a" || a == "-filter:v" {
+				t.Errorf("%s: %s next to -filter_complex stalls FFmpeg", l.Name, a)
+			}
+		}
+		for i := range l.Rungs {
+			if !strings.Contains(g, fmt.Sprintf("[a%d]", i)) || !strings.Contains(joined, fmt.Sprintf("-map [a%d]", i)) {
+				t.Errorf("%s: rendition %d has no audio from the graph", l.Name, i)
+			}
+		}
 	}
 	if len(FullLadder.Rungs) != 4 || len(LightLadder.Rungs) != 2 {
 		t.Errorf("ladders: %d and %d renditions, want 4 and 2", len(FullLadder.Rungs), len(LightLadder.Rungs))
@@ -46,10 +57,13 @@ func TestTheFilterGraphNeverPadsAndNamesEveryRendition(t *testing.T) {
 func renderedSizes(t *testing.T, l Ladder, w, h int) []image.Point {
 	t.Helper()
 	dir := t.TempDir()
-	args := []string{"-v", "error", "-f", "lavfi", "-i", fmt.Sprintf("testsrc=size=%dx%d:rate=30:duration=0.2", w, h), "-filter_complex", l.filterGraph()}
+	// One input with video and audio, like the SDP of a live: the graph filters both.
+	src := fmt.Sprintf("testsrc=size=%dx%d:rate=30:duration=0.2[out0];sine=duration=0.2[out1]", w, h)
+	args := []string{"-v", "error", "-f", "lavfi", "-i", src, "-filter_complex", l.filterGraph()}
 	var sizes []image.Point
 	for i := range l.Rungs {
 		args = append(args, "-map", fmt.Sprintf("[v%dout]", i), "-frames:v", "1", filepath.Join(dir, fmt.Sprintf("r%d.png", i)))
+		args = append(args, "-map", fmt.Sprintf("[a%d]", i), "-f", "null", "-")
 	}
 	var stderr bytes.Buffer
 	cmd := exec.Command("ffmpeg", args...)
