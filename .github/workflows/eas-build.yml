@@ -1,7 +1,7 @@
 name: EAS build
 
-# Mobile builds on Expo's servers (no Mac needed for iOS): by hand from the Actions tab, and an Android
-# preview build for every release (release-please.yml). The build is queued and the job ends right away:
+# Mobile builds on Expo's servers (no Mac needed for iOS), by hand from the Actions tab. The APK attached to
+# each release comes from android-apk.yml. The build is queued and the job ends right away:
 # it shows up in the expo.dev dashboard (foodstream-org → etchebest → Builds) with its commit, like a build
 # started from a laptop; follow it and download the result there.
 #
@@ -21,14 +21,6 @@ on:
         type: choice
         options: [android, ios, all]
         default: android
-  workflow_call:
-    inputs:
-      profile:
-        type: string
-        required: true
-      platform:
-        type: string
-        required: true
 
 permissions:
   contents: read

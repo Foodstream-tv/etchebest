@@ -507,10 +507,20 @@ Avant une mise en production, vérifiez au minimum :
   de PR. La merger crée le tag `vX.Y.Z` et la release GitHub. `feat` augmente la
   version mineure, `fix` le correctif. Nécessite le secret
   `RELEASE_PLEASE_TOKEN` (token à grain fin, droits _contents_ et _pull
-  requests_ en écriture) pour que la PR de release passe par la CI.
+  requests_ en écriture) pour que la PR de release passe par la CI. La version
+  de l'application mobile (`mobile/app.json`) suit celle de la release.
+- **APK Android dans la release** (`android-apk.yml`) : chaque release reçoit
+  `foodstream-vX.Y.Z.apk`, prêt à installer, une vingtaine de minutes après sa
+  création. Il utilise l'API de production (`https://foodstream.live/api`, dans
+  `mobile/eas.json`) : déployez le backend de la même version. Si le build
+  échoue, relancez-le depuis l'onglet Actions avec le tag de la release.
+  - Le résumé du run donne le SHA-1 de la clé de signature. La connexion Google
+    ne marche dans l'APK qu'une fois créé un client OAuth **Android** avec ce
+    SHA-1 et `tv.foodstream.app`, et son identifiant ajouté à
+    `GOOGLE_MOBILE_CLIENT_IDS` sur le serveur.
 - **Builds EAS** (`eas-build.yml`) : build mobile sur les serveurs d'Expo, sans
   Mac pour iOS. Lancement à la main depuis l'onglet Actions (profil et
-  plateforme au choix), et build Android `preview` automatique à chaque release.
+  plateforme au choix).
   Les builds apparaissent dans le dashboard Expo (organisation `foodstream-org`,
   projet `etchebest`), avec leur commit : suivi et téléchargement s'y font.
   Nécessite le secret `EXPO_TOKEN`, un _robot token_ de l'organisation
