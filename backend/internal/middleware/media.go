@@ -25,7 +25,8 @@ func MediaHeaders(live bool) gin.HandlerFunc {
 			if live {
 				h.Set("Cache-Control", "no-cache, no-store, must-revalidate")
 			} else {
-				h.Set("Cache-Control", "public, max-age=3600")
+				// Revalidated on every play: a replay that was removed must not start again from a cache.
+				h.Set("Cache-Control", "no-cache")
 			}
 		case ".ts":
 			h.Set("Content-Type", "video/mp2t")

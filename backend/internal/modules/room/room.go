@@ -205,6 +205,15 @@ func markLiveAsEndedByRoomID(db *gorm.DB, roomID string, replayURL string) {
 		updates["replay_url"] = replayURL
 	}
 
+	// The duration was the planned one (set at creation): replace it with how long the live really ran,
+	// so a replay shows its own length.
+	var running liveModule.Live
+	if err := db.Select("started_at").
+		Where("room_id = ? AND status != ?", roomID, "ended").
+		Limit(1).Find(&running).Error; err == nil && running.StartedAt != nil && now.After(*running.StartedAt) {
+		updates["duration"] = int(now.Sub(*running.StartedAt).Seconds())
+	}
+
 	if err := db.Model(&liveModule.Live{}).
 		Where("room_id = ? AND status != ?", roomID, "ended").
 		Updates(updates).Error; err != nil {

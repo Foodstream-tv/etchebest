@@ -79,6 +79,7 @@ export const fr = {
   "replays.viewsLabel": "Vues",
   "replays.publishedOn": "Publié le",
   "replays.preparing": "Rediffusion en préparation",
+  "replays.unavailable": "Aucune rediffusion disponible pour ce live",
   "replays.noDesc": "Aucun descriptif pour cette rediffusion.",
 
   // Profile

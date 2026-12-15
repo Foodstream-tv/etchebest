@@ -231,6 +231,13 @@ func DeleteLive(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
+		// A running live still records: deleting its row now would let its replay be written later with
+		// nothing pointing to it (never listed, never cleaned up). It must be ended first.
+		if targetLive.Status == "live" {
+			c.JSON(http.StatusConflict, gin.H{"error": "this live is still running: end it before deleting it"})
+			return
+		}
+
 		// Clear tag associations
 		_ = db.Model(&targetLive).Association("Tags").Clear()
 

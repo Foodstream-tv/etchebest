@@ -174,7 +174,9 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	r.GET("/api/lives", live.GetLives(db))
 	r.GET("/api/lives/:roomId", live.GetLiveByRoomID(db))
 	replaysGroup := r.Group("/replays-storage", middleware.MediaHeaders(false))
-	replaysGroup.Static("/", "./storage/replays")
+	// Not a plain static folder: a replay that was removed, or whose live was deleted, is no longer served.
+	replaysGroup.GET("/*filepath", live.ServeReplay(db))
+	replaysGroup.HEAD("/*filepath", live.ServeReplay(db))
 	r.GET("/api/scrape/marmiton", scrape.ScrapeMarmiton())
 
 	// Not found
