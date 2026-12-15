@@ -137,10 +137,10 @@ export default function VerifyScreen() {
                 });
 
                 if (response?.token) {
-                    // Token -> profile -> persisted session, then the success view, then the app.
+                    // Token -> profile -> persisted session, then the success view, then the welcome questions.
                     await completeSignIn(response.token);
                     setSuccess(true);
-                    redirectLater('/');
+                    redirectLater('/onboarding');
                 } else {
                     setSuccess(true);
                     redirectLater('/login');
@@ -216,7 +216,6 @@ export default function VerifyScreen() {
         return (
             <AuthLayout
                 testID="verify-screen"
-                label={t('auth.verify.label')}
                 title={t('auth.verify.title')}
                 subtitle={t('auth.verify.successSubtitle')}
             >
@@ -235,7 +234,6 @@ export default function VerifyScreen() {
     return (
         <AuthLayout
             testID="verify-screen"
-            label={t('auth.verify.label')}
             title={t('auth.verify.title')}
             subtitle={t('auth.verify.subtitle', { target: maskedTarget })}
         >

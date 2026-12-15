@@ -43,7 +43,7 @@ export default function SectionHeader({ title, subtitle, tag, tagIcon, actionLab
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     row: {
         flexDirection: 'row',
         alignItems: 'flex-end',
@@ -73,7 +73,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     title: {
         color: colors.text,
         fontSize: 22,
-        fontWeight: '700',
+        fontFamily: fonts.display,
         letterSpacing: -0.3,
     },
     subtitle: {

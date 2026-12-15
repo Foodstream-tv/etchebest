@@ -11,6 +11,11 @@ export function getLiveWebUrl(roomId: string): string {
     return `${WEB_BASE_URL}/watch/${encodeURIComponent(roomId)}`;
 }
 
+/** Public web URL of a replay (`/replays/[id]`). */
+export function getReplayWebUrl(roomId: string): string {
+    return `${WEB_BASE_URL}/replays/${encodeURIComponent(roomId)}`;
+}
+
 export type CalendarEventOptions = {
     title: string;
     description?: string;

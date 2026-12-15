@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import { THEME_TOGGLE_CLEARANCE } from '@/components/app/ThemeToggleButton';
 import ActivityRow from '@/components/profile/ActivityRow';
 import EditProfileSheet from '@/components/profile/EditProfileSheet';
 import FollowListSheet from '@/components/profile/FollowListSheet';
@@ -195,6 +196,7 @@ export default function ProfileScreen(): React.JSX.Element {
 		content = (
 			<>
 				<ProfileHeader
+					centered
 					name={displayName}
 					username={profile.username}
 					bio={profile.description}
@@ -274,7 +276,7 @@ export default function ProfileScreen(): React.JSX.Element {
 	}
 
 	return (
-		<Screen testID="profile-screen">
+		<Screen edges={[]} testID="profile-screen">
 			<ScrollView
 				contentContainerStyle={styles.content}
 				showsVerticalScrollIndicator={false}
@@ -282,7 +284,7 @@ export default function ProfileScreen(): React.JSX.Element {
 			>
 				<View style={styles.titleRow}>
 					<Text style={styles.title} accessibilityRole="header">
-						{t('profile.title')}
+						{t('nav.myProfile')}
 					</Text>
 					<Pressable
 						onPress={() => router.push('/settings')}
@@ -313,10 +315,10 @@ export default function ProfileScreen(): React.JSX.Element {
 	);
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
 	content: {
 		padding: 18,
-		paddingBottom: 32,
+		paddingBottom: THEME_TOGGLE_CLEARANCE,
 		gap: 16,
 	},
 	titleRow: {
@@ -328,7 +330,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
 	title: {
 		color: colors.text,
 		fontSize: 28,
-		fontWeight: '700',
+		fontFamily: fonts.display,
 		letterSpacing: -0.4,
 	},
 	gear: {

@@ -2,7 +2,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 
-import { brandGradient } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -38,15 +37,17 @@ export default function Button({
     size = 'md',
 }: Readonly<ButtonProps>) {
     const styles = useStyles();
-    const { colors } = useTheme();
+    const { colors, gradient } = useTheme();
     const inactive = disabled || loading;
 
     const textColor =
-        variant === 'primary' || variant === 'danger'
+        variant === 'primary'
             ? colors.onBrand
-            : variant === 'ghost'
-              ? colors.orangeText
-              : colors.text;
+            : variant === 'danger'
+              ? colors.onDark
+              : variant === 'ghost'
+                ? colors.orangeText
+                : colors.text;
 
     const content = (
         <View style={[styles.row, size === 'sm' ? styles.rowSm : styles.rowMd]}>
@@ -77,7 +78,7 @@ export default function Button({
         >
             {variant === 'primary' ? (
                 <LinearGradient
-                    colors={brandGradient}
+                    colors={gradient}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={styles.gradient}
@@ -104,12 +105,13 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         elevation: 4,
     },
     secondary: {
-        backgroundColor: colors.surfaceStrong,
+        backgroundColor: colors.field,
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: colors.fieldBorder,
     },
     danger: {
-        backgroundColor: colors.danger,
+        // Not `danger`: that one is a text colour, too light behind white text in the dark theme.
+        backgroundColor: colors.live,
     },
     ghost: {
         backgroundColor: colors.orangeSoft,

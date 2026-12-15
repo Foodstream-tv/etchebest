@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, Text, TextInput, TextInputInstance, TextInputProps, View, ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 
@@ -26,7 +26,7 @@ export function FieldLabel({ label, hint, hintTone }: Readonly<{ label: string; 
 }
 
 /** Plain bordered text input (compact rows: add an ingredient, a step…). */
-export const StudioInput = React.forwardRef<TextInput, TextInputProps & { invalid?: boolean }>(function StudioInput(
+export const StudioInput = React.forwardRef<TextInputInstance, TextInputProps & { invalid?: boolean }>(function StudioInput(
     { style, invalid, accessibilityLabel, placeholder, ...rest },
     ref
 ) {
@@ -101,8 +101,8 @@ export function Notice({ tone, children, testID }: Readonly<{ tone: 'error' | 'w
 const useStyles = makeStyles(({ colors, radii }) => ({
     panel: {
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        borderColor: colors.fieldBorder,
+        backgroundColor: colors.field,
         borderRadius: radii.lg,
         padding: 14,
         gap: 10,

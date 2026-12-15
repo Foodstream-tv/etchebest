@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
+import { THEME_TOGGLE_CLEARANCE } from '@/components/app/ThemeToggleButton';
+import KeyboardSpace from '@/components/app/KeyboardSpace';
 import FormProgress from '@/components/studio/FormProgress';
 import { Rise } from '@/components/studio/motion';
 import StepInfo from '@/components/studio/StepInfo';
@@ -27,7 +29,7 @@ import { buildDescription, recipeFromMarmiton, type MarmitonRecipe } from '@/uti
 import { buildScheduledAt, defaultSchedule } from '@/utils/studioSchedule';
 import { haptics } from '@/utils/haptics';
 import { setLiveDraft } from '@/utils/liveDraft';
-import { sanitizeDescription, sanitizeTitle, serializeTags } from '@/utils/webrtcParams';
+import { sanitizeDescription, sanitizeTitle } from '@/utils/webrtcParams';
 
 type Busy = 'idle' | 'uploading' | 'scheduling';
 
@@ -63,7 +65,7 @@ export default function StudioScreen() {
     const [success, setSuccess] = useState<string | null>(null);
     const [scheduled, setScheduled] = useState<MyScheduledLive | null>(null);
 
-    const scrollRef = useRef<ScrollView>(null);
+    const scrollRef = useRef<ScrollViewInstance>(null);
     const navigatingRef = useRef(false);
     const leftForLiveRef = useRef(false);
     /** Synchronous guard: `busy` is only visible on the next render, a fast double tap would slip through. */
@@ -156,7 +158,6 @@ export default function StudioScreen() {
             params: {
                 mode: 'host',
                 title: sanitizeTitle(form.title),
-                ...(form.tags.length > 0 ? { tags: serializeTags(form.tags) } : {}),
                 level: form.level,
                 durationMinutes: String(form.durationMinutes),
                 draft,
@@ -191,7 +192,6 @@ export default function StudioScreen() {
             await scheduleLive({
                 title: sanitizeTitle(form.title),
                 description: buildDescription(sanitizeDescription(form.description), form.recipe),
-                tags: form.tags,
                 level: form.level,
                 durationMinutes: form.durationMinutes,
                 thumbnailUrl,
@@ -264,14 +264,13 @@ export default function StudioScreen() {
             : t('studio.go.scheduledNoDate');
 
     const previewTitle = form.title.trim() || t('studio.preview.sampleTitle');
-    const previewTags = [...form.tags.slice(0, 3), t(LEVEL_KEYS[form.level])];
+    const previewTags = [t(LEVEL_KEYS[form.level])];
     const previewImage = form.image?.uri || remoteImageUri(form.imageUrl) || getPublicMediaUrl(undefined);
     const submitting = busy !== 'idle';
 
     const { recipe } = form;
     const completionChecks = [
         form.title.trim().length > 0,
-        form.tags.length > 0,
         form.description.trim().length > 0,
         Boolean(form.image) || form.imageUrl.trim().length > 0,
         recipe.ingredients.length > 0,
@@ -282,9 +281,16 @@ export default function StudioScreen() {
     const completionPercent = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
 
     return (
-        <Screen>
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-                <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="studio-scroll">
+        <Screen edges={[]}>
+            <KeyboardSpace>
+                <ScrollView
+                    ref={scrollRef}
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                    // iOS: measured on the screen, so the header above does not matter (KeyboardAvoidingView gets it wrong)
+                    automaticallyAdjustKeyboardInsets
+                    testID="studio-scroll"
+                >
                     <View style={styles.header}>
                         <View style={styles.headerTop}>
                             <Badge label="Foodstream Studio" tone="soft" />
@@ -335,8 +341,7 @@ export default function StudioScreen() {
                                     titleError={titleError}
                                     showTitleError={submitted}
                                     onChange={update}
-                                    onToggleTag={studio.toggleTag}
-                                    onAddCustomTag={studio.addCustomTag}
+                                    onRecipeChange={updateRecipe}
                                     onImported={handleImported}
                                     onSourceChange={(sourceUrl, sourceName) => updateRecipe({ sourceUrl, sourceName })}
                                 />
@@ -436,19 +441,16 @@ export default function StudioScreen() {
                         time={showSchedule ? form.time : undefined}
                     />
                 </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardSpace>
         </Screen>
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
-    flex: {
-        flex: 1,
-    },
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     content: {
         paddingHorizontal: 16,
         paddingTop: 12,
-        paddingBottom: 32,
+        paddingBottom: THEME_TOGGLE_CLEARANCE,
         gap: 16,
     },
     header: {
@@ -463,7 +465,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     heading: {
         color: colors.text,
         fontSize: 26,
-        fontWeight: '800',
+        fontFamily: fonts.display,
     },
     card: {
         width: '100%',
@@ -478,7 +480,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     sectionTitle: {
         color: colors.text,
         fontSize: 17,
-        fontWeight: '700',
+        fontFamily: fonts.display,
     },
     scheduledTitle: {
         color: colors.text,

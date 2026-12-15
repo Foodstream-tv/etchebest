@@ -18,28 +18,34 @@ import CookingStrip from '@/components/cooking/CookingStrip';
 import KeepAwake from '@/components/cooking/KeepAwake';
 import HLSPlayer from '@/components/HLSPlayer';
 import ChatPanel from '@/components/live/ChatPanel';
-import { formatScheduledDate } from '@/components/live/format';
+import { formatScheduledDate, pluralSuffix } from '@/components/live/format';
 import HostScheduledCard from '@/components/live/HostScheduledCard';
+import KitchenPanel from '@/components/live/KitchenPanel';
 import LiveInfoCard from '@/components/live/LiveInfoCard';
 import { getPublicMediaUrl } from '@/components/live/media';
 import RecordingConsentModal from '@/components/live/RecordingConsentModal';
 import ReplayRemovalCard from '@/components/live/ReplayRemovalCard';
 import ReservationCard, { ReservationMessage } from '@/components/live/ReservationCard';
-import { parseRoomId, useLiveRoom } from '@/components/live/useLiveRoom';
+import { MAX_CO_STREAMERS, parseRoomId, useLiveRoom } from '@/components/live/useLiveRoom';
 import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Screen from '@/components/ui/Screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { config } from '@/config/env';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import { useCookingProgress } from '@/hooks/useCookingProgress';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { getGoogleCalendarUrl, getLiveWebUrl } from '@/lib/calendar';
+import { formatDay, replayDate } from '@/lib/replayDate';
 import { parseLiveDescription } from '@/services/lives';
 import { cancelReserveRoom, getHLSUrl, isRecordingConsentRequired, reserveRoom } from '@/services/streaming';
 import { showToast } from '@/utils/toast';
 import { haptics } from '@/utils/haptics';
 import { parseRecipe } from '@/utils/recipe';
+
+/** Below this height the full kitchen panel would leave one line of chat. */
+const SHORT_SCREEN = 700;
 
 type Tab = 'chat' | 'recipe' | 'info';
 
@@ -139,6 +145,7 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
     const router = useRouter();
     const goBack = useGoBack();
     const { width, height } = useWindowDimensions();
+    const keyboardVisible = useKeyboardVisible();
 
     const { live, room, user, signedIn, loading, error, status, isHost, registeredCount, isReserved, isFull, refresh, reload } =
         useLiveRoom(roomId);
@@ -168,7 +175,8 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
     const hasReplay = Boolean(live?.has_replay || live?.replay_url);
     const hlsUrl = useMemo(() => getHLSUrl(roomId), [roomId]);
 
-    const showLivePlayer = status === 'live';
+    const isLive = status === 'live';
+    const showLivePlayer = config.liveViewer && isLive && !isHost;
     const showReplayPlayer = status === 'ended' && replayUrl !== '';
     const showPlayer = showLivePlayer || showReplayPlayer;
     const landscape = showPlayer && width > height;
@@ -178,7 +186,11 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
         (userId: string) => router.push({ pathname: '/profile/[id]', params: { id: userId } } as never),
         [router]
     );
-    const openStudio = useCallback(() => router.push('/(tabs)/studio' as never), [router]);
+    // The host goes straight to their room, where the live starts (or goes on).
+    const openBroadcast = useCallback(
+        () => router.push({ pathname: '/live-streaming', params: { roomId, mode: 'host' } }),
+        [router, roomId]
+    );
     const openLogin = useCallback(() => router.push('/login' as never), [router]);
     const joinAsCoStreamer = useCallback(
         () => router.push({ pathname: '/live-streaming', params: { roomId, mode: 'join' } }),
@@ -282,9 +294,9 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
 
     // ----- derived UI -----
     let badge: React.ReactNode = null;
-    if (status === 'live') badge = <Badge tone="gradient" label={t('watch.badge.live')} />;
-    else if (status === 'scheduled') badge = <Badge tone="soft" label={t('watch.badge.scheduled')} />;
-    else if (status === 'ended') badge = <Badge tone="neutral" label={hasReplay ? t('watch.badge.replay') : t('watch.offline')} />;
+    if (status === 'live') badge = <Badge style={styles.headerBadge} tone="live" label={t('watch.badge.live')} />;
+    else if (status === 'scheduled') badge = <Badge style={styles.headerBadge} tone="scheduled" label={t('watch.badge.scheduled')} />;
+    else if (status === 'ended') badge = <Badge style={styles.headerBadge} tone="neutral" label={hasReplay ? t('watch.badge.replay') : t('watch.offline')} />;
 
     const header = <ViewerHeader title={title} badge={badge} onBack={goBack} onShare={status ? onShare : undefined} />;
 
@@ -319,6 +331,12 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
     // While the live runs, count who is really connected: the room also lists reservations that never
     // connected (and the host), which showed up as ghost co-streamers.
     const coStreamerCount = room ? (status === 'live' && room.connectedCount !== undefined ? room.connectedCount : room.participants.length) : 0;
+    const viewCount = live?.view_count ?? 0;
+    const publishedOn = live && status === 'ended' ? formatDay(replayDate(live), locale) : '';
+    const archiveFacts =
+        status === 'ended'
+            ? [t('replays.views', { count: viewCount, plural: pluralSuffix(viewCount) }), ...(publishedOn ? [`${t('replays.publishedOn')} ${publishedOn}`] : [])]
+            : undefined;
     const infoCard = (
         <LiveInfoCard
             title={title}
@@ -329,11 +347,12 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
                     ? t('watch.room.scheduledFor', { date: dateLabel })
                     : status === 'ended'
                       ? t('watch.room.archiveLabel')
-                      : undefined
+                      : t('watch.room.liveLabel')
             }
             viewers={viewers}
             participants={room ? coStreamerCount : null}
             maxParticipants={room ? room.maxParticipants : null}
+            facts={archiveFacts}
             onOpenProfile={openProfile}
         />
     );
@@ -348,14 +367,14 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
     const recipeTabBody = cookingRecipe && cooking.ready ? <CookingAssistant recipe={cookingRecipe} progress={cooking} /> : null;
 
     // ---- scheduled / ended without player: a single scrollable page ----
-    if (!showPlayer) {
+    if (!showPlayer && !isLive) {
         let stage: React.ReactNode;
         if (status === 'scheduled') {
             stage = isHost ? (
                 <HostScheduledCard
                     dateLabel={dateLabel}
                     registeredCount={registeredCount}
-                    onOpenStudio={openStudio}
+                    onOpenStudio={openBroadcast}
                     onCalendar={onCalendar}
                 />
             ) : (
@@ -375,11 +394,14 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
                 />
             );
         } else {
+            const removed = Boolean(live?.replay_removed);
+            // An ended live gets its replay in the same update that ends it: without one by then, none is coming.
+            const unavailable = status === 'ended' && !removed;
             stage = (
-                <Card style={styles.stage} testID={hasReplay ? 'replay-preparing' : 'live-offline'}>
-                    <Ionicons name={hasReplay ? 'hourglass-outline' : 'videocam-off-outline'} size={32} color={colors.muted} />
+                <Card style={styles.stage} testID={removed ? 'replay-removed' : unavailable ? 'replay-unavailable' : 'live-offline'}>
+                    <Ionicons name="videocam-off-outline" size={32} color={colors.muted} />
                     <Text style={styles.stageText} accessibilityRole="summary">
-                        {hasReplay ? t('replays.preparing') : t('watch.room.offlineOrEnded')}
+                        {t(removed ? 'replays.removed' : unavailable ? 'replays.unavailable' : 'watch.room.offlineOrEnded')}
                     </Text>
                 </Card>
             );
@@ -417,60 +439,25 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
         </View>
     );
 
-    const canJoin =
-        showLivePlayer &&
-        signedIn &&
-        !isHost &&
-        (isReserved ||
-            !(isFull || (room && room.maxParticipants > 0 && room.participants.length >= room.maxParticipants)));
-
-    // Whatever the situation, the user is told what they can do (or why they cannot) instead of
-    // seeing nothing: host, signed out, spot available, room full.
-    const liveActions = showLivePlayer ? (
-        <View style={styles.actions}>
-            {isHost ? (
-                <View style={styles.actionColumn}>
-                    <Text style={styles.actionHint} testID="live-host-notice">
-                        {t('live.hostNotice')}
-                    </Text>
-                    <Button
-                        label={t('watch.room.accessHostStudio')}
-                        size="sm"
-                        variant="secondary"
-                        icon={<Ionicons name="radio-outline" size={18} color={colors.text} />}
-                        onPress={openStudio}
-                        testID="live-host-studio"
-                    />
-                </View>
-            ) : !signedIn ? (
-                <Button
-                    label={t('live.signInToJoin')}
-                    size="sm"
-                    variant="secondary"
-                    icon={<Ionicons name="log-in-outline" size={18} color={colors.text} />}
-                    onPress={openLogin}
-                    style={styles.actionFull}
-                    testID="live-signin-to-join"
-                />
-            ) : canJoin ? (
-                <View style={styles.actionColumn}>
-                    <Button
-                        label={t('live.joinCoStreamer')}
-                        accessibilityLabel={t('live.joinCoStreamer')}
-                        icon={<Ionicons name="videocam-outline" size={20} color={colors.onBrand} />}
-                        onPress={joinAsCoStreamer}
-                        testID="live-join"
-                    />
-                    <Text style={styles.actionHint}>{t('live.joinHint')}</Text>
-                </View>
-            ) : (
-                <Badge tone="neutral" label={t('live.roomFull')} />
-            )}
-        </View>
-    ) : null;
+    // Whatever the situation, the user is told what they can do: enter their studio, join the kitchen,
+    // sign in, or wait for the replay when it is full.
+    const kitchen = (variant: 'stage' | 'bar') => (
+        <KitchenPanel
+            variant={variant}
+            isHost={isHost}
+            signedIn={signedIn}
+            chef={live?.user?.username}
+            cooks={room ? registeredCount : null}
+            maxCooks={MAX_CO_STREAMERS}
+            full={isFull && !isReserved}
+            onHost={openBroadcast}
+            onJoin={joinAsCoStreamer}
+            onSignIn={openLogin}
+        />
+    );
 
     const tabLabel = (key: Tab) => (key === 'chat' ? t('watch.room.tabChat') : key === 'recipe' ? t('live.tab.recipe') : t('live.tab.info'));
-    const tabs = showLivePlayer ? (
+    const tabs = isLive ? (
         <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel={t('live.tabsAria')}>
             {((cookingRecipe ? ['chat', 'recipe', 'info'] : ['chat', 'info']) as readonly Tab[]).map((key) => {
                 const selected = tab === key;
@@ -498,9 +485,10 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
         </View>
     ) : null;
 
-    const side = showLivePlayer ? (
+    const side = isLive ? (
         <View style={styles.side}>
-            {liveActions}
+            {/* On a short phone, or while typing a message, the panel gives its room to the chat. */}
+            {kitchen(showLivePlayer || keyboardVisible || height < SHORT_SCREEN ? 'bar' : 'stage')}
             {cookingRecipe && cooking.ready && tab !== 'recipe' ? <CookingStrip recipe={cookingRecipe} progress={cooking} onPress={() => setTab('recipe')} /> : null}
             {tabs}
             <View style={styles.sideBody}>
@@ -549,7 +537,7 @@ function LiveViewer({ roomId, roomNameParam }: Readonly<{ roomId: string; roomNa
     return (
         <Screen plain edges={['top', 'bottom', 'left', 'right']} testID="live-viewer">
             {header}
-            {player}
+            {showPlayer ? player : null}
             {side}
         </Screen>
     );
@@ -577,6 +565,9 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         backgroundColor: colors.surfaceStrong,
         borderWidth: 1,
         borderColor: colors.border,
+    },
+    headerBadge: {
+        alignSelf: 'center',
     },
     headerTitle: {
         flex: 1,
@@ -612,23 +603,6 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     hidden: {
         display: 'none',
-    },
-    actions: {
-        paddingHorizontal: 16,
-        paddingTop: 12,
-        flexDirection: 'row',
-    },
-    actionColumn: {
-        flex: 1,
-        gap: 8,
-    },
-    actionFull: {
-        flex: 1,
-    },
-    actionHint: {
-        color: colors.muted,
-        fontSize: 13,
-        lineHeight: 18,
     },
     tabs: {
         flexDirection: 'row',

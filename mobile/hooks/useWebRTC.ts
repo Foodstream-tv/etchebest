@@ -160,6 +160,8 @@ export interface UseWebRTCReturn {
     toggleAudio: () => void;
     toggleVideo: () => void;
     switchCamera: () => void;
+    /** Drops the tile of someone who was put out, without waiting for the connection to notice */
+    removeRemoteStream: (streamId: string) => void;
 }
 
 type SessionKind = 'create' | 'host-existing' | 'join';
@@ -242,6 +244,16 @@ export function useWebRTC(): UseWebRTCReturn {
         // New array reference forces a re-render when a track un-mutes.
         ifMounted(() => setRemoteStreams([...getRenderableStreams()]));
     }, [getRenderableStreams, ifMounted]);
+
+    const removeRemoteStream = useCallback(
+        (streamId: string) => {
+            for (const [key, stream] of remoteStreamsRef.current) {
+                if (stream?.id === streamId) remoteStreamsRef.current.delete(key);
+            }
+            publishRemoteStreams();
+        },
+        [publishRemoteStreams]
+    );
 
     const ensureNativeWebRTC = useCallback(() => {
         if (Platform.OS !== 'web' && !isNativeWebRTC) {
@@ -1020,5 +1032,6 @@ export function useWebRTC(): UseWebRTCReturn {
         toggleAudio,
         toggleVideo,
         switchCamera,
+        removeRemoteStream,
     };
 }

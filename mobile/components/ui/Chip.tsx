@@ -12,7 +12,7 @@ type ChipProps = {
     testID?: string;
 };
 
-/** Filter/tag pill: active = orange fill (web `bg-orange-500 text-white`). */
+/** Filter/tag pill: active = orange fill (web `bg-orange-500`, dark text). */
 export default function Chip({ label, active = false, onPress, icon, style, testID }: Readonly<ChipProps>) {
     const styles = useStyles();
     const { colors } = useTheme();

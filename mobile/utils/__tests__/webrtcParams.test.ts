@@ -39,7 +39,7 @@ describe('webrtcParams', () => {
 
     it('parses tags: trimmed, unique (case-insensitive), bounded', () => {
         expect(parseTags(' Italien, Vegan ,italien,,BBQ')).toEqual(['Italien', 'Vegan', 'BBQ']);
-        expect(parseTags('a,b,c,d,e,f,g')).toHaveLength(LIVE_TAGS_MAX);
+        expect(parseTags('a,b,c,d,e,f,g,h,i,j,k,l')).toHaveLength(LIVE_TAGS_MAX);
         expect(parseTags(undefined)).toEqual([]);
     });
 

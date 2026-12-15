@@ -10,7 +10,7 @@ type CardProps = React.PropsWithChildren<{
     testID?: string;
 }>;
 
-/** Web `rounded-[28px] border bg-white/72 dark:bg-[#120b05]/60` block. */
+/** Web `rounded-[28px] border bg-white/72 dark:bg-[#1f1712]/60` block. */
 export default function Card({ children, style, compact = false, testID }: Readonly<CardProps>) {
     const styles = useStyles();
     return (

@@ -26,7 +26,7 @@ export default function NotFoundScreen() {
 	);
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
 	container: {
 		flex: 1,
 		alignItems: 'center',
@@ -37,7 +37,7 @@ const useStyles = makeStyles(({ colors }) => ({
 	title: {
 		color: colors.text,
 		fontSize: 26,
-		fontWeight: '700',
+		fontFamily: fonts.display,
 		textAlign: 'center',
 	},
 	description: {

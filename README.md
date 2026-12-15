@@ -28,7 +28,7 @@ Chaque live peut être conservé en **replay**.
 ```text
 ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
 │  front-web       │  │  mobile          │  │  analytics       │
-│  Next.js 16      │  │  Expo SDK 57     │  │  Next.js 16      │
+│  Next.js 16      │  │  Expo SDK 58     │  │  Next.js 16      │
 │  :3000           │  │  Metro :8082     │  │  :3001 (admin)   │
 └────────┬─────────┘  └────────┬─────────┘  └────────┬─────────┘
          │  HTTP / WebSocket (API, chat, signalisation)  │
@@ -51,7 +51,7 @@ Chaque live peut être conservé en **replay**.
 | :--- | :--- | :--- |
 | `backend/` | API, signalisation WebRTC, SFU, HLS, replays, e-mails | Go 1.26, Gin, Pion WebRTC v4, GORM, FFmpeg |
 | `front-web/` | Application web : accueil, lives, Studio, diffusion, replays, profil, boutique | Next.js 16, React 19, TypeScript, Tailwind, hls.js |
-| `mobile/` | Application mobile : les mêmes parcours, WebRTC natif | Expo SDK 57, React Native 0.86, expo-router, react-native-webrtc |
+| `mobile/` | Application mobile : les mêmes parcours, WebRTC natif | Expo SDK 58, React Native 0.88, expo-router, react-native-webrtc |
 | `analytics/` | Tableau de bord d'administration : utilisateurs, modération, statistiques | Next.js 16, React 19 |
 | `scripts/` | Mise en place du dev, comptes de démo, test de capacité d'une room, certificats SSL | Bash |
 | `deploy/` | Stack de la VM (compose de production) et configuration Nginx | Docker Compose, Nginx |
@@ -79,7 +79,7 @@ Le détail du live (signalisation, SFU, HLS, replays) est dans
 ### Prérequis
 
 - Docker avec Compose v2, et `make` ;
-- Node 22 (le CI l'utilise ; React Native demande au minimum 20.19.4) ;
+- Node 22 (le CI l'utilise ; Expo SDK 58 demande au minimum 22.13, ou 24.3 en version 24) ;
 - Go 1.26, seulement pour lancer les tests du backend hors Docker ;
 - pour l'application mobile : Android Studio (SDK et émulateur) et JDK 17, ou un
   téléphone Android ; un Mac avec Xcode pour iOS.
@@ -259,7 +259,7 @@ déduit l'adresse de l'API de celle de Metro.
 - **Lancer sur un appareil :**
 
   ```bash
-  npx expo run:android            # émulateur ou téléphone branché en USB
+  npx expo run:android --port 8082  # émulateur ou téléphone branché en USB
   npx expo run:ios                # macOS uniquement
   npx eas build --profile development --platform android|ios   # dev client dans le cloud
   ```
@@ -342,7 +342,7 @@ par l'hôte (backend lancé).
   (`dependabot-auto-merge.yml`) ; les majeures restent à relire. Côté mobile,
   Expo, React, React Native et ce que la SDK fixe (TypeScript, Jest, ESLint)
   sont exclus : ils montent avec la SDK, dans une PR dédiée
-  (`npx expo install expo@^58 --fix`). Les alertes de sécurité arrivent toujours
+  (`npx expo install expo@^59 --fix`). Les alertes de sécurité arrivent toujours
   au fil de l'eau.
 
 ### Automatisations

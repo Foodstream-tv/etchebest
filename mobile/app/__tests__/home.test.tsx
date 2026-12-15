@@ -28,11 +28,6 @@ jest.mock('@/services/lives', () => ({
     getLives: jest.fn(),
 }));
 
-jest.mock('@/services/auth', () => ({
-    __esModule: true,
-    default: { getUser: jest.fn(() => Promise.resolve({ id: 'me', email: 'me@x.fr', username: 'moi' })) },
-}));
-
 const mockedGetLives = getLives as jest.Mock;
 const page = (lives: ReturnType<typeof makeLive>[]) => ({ lives, total: lives.length, page: 1, limit: 24 });
 
@@ -66,13 +61,27 @@ describe('HomeScreen', () => {
         expect(queryByText('L4')).toBeNull();
     });
 
-    it('shows the empty state pointing to the studio when nothing is live', async () => {
+    it('invites to go live instead of showing an empty section when nothing is live', async () => {
         mockedGetLives.mockResolvedValue(page([]));
-        const { getByTestId, getByText } = renderWithProviders(<HomeScreen />);
+        const { getByTestId, queryByText } = renderWithProviders(<HomeScreen />);
 
-        await waitFor(() => expect(getByTestId('home-empty')).toBeTruthy());
-        fireEvent.press(getByText('Accéder au studio'));
+        await waitFor(() => expect(getByTestId('go-live-incentive')).toBeTruthy());
+        expect(queryByText('Lives tendances')).toBeNull();
+        fireEvent.press(getByTestId('incentive-start'));
         expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/studio');
+    });
+
+    it('says that a search found nothing, and can reset it', async () => {
+        mockedGetLives.mockResolvedValue(page([]));
+        const { getByTestId, getByText, queryByTestId } = renderWithProviders(<HomeScreen />);
+        await waitFor(() => expect(getByTestId('go-live-incentive')).toBeTruthy());
+
+        fireEvent.changeText(getByTestId('home-search'), 'zzz');
+        await waitFor(() => expect(getByTestId('home-empty')).toBeTruthy());
+        expect(queryByTestId('go-live-incentive')).toBeNull();
+
+        fireEvent.press(getByText('Réinitialiser'));
+        await waitFor(() => expect(getByTestId('go-live-incentive')).toBeTruthy());
     });
 
     it('shows an error with retry when the first load fails', async () => {
@@ -129,16 +138,6 @@ describe('HomeScreen', () => {
         fireEvent.press(getByTestId('category-BBQ'));
 
         expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(tabs)/lives', params: { tag: 'BBQ' } });
-    });
-
-    it('opens the search screen and the profile from the header', async () => {
-        mockedGetLives.mockResolvedValue(page([]));
-        const { getByTestId } = renderWithProviders(<HomeScreen />);
-
-        fireEvent.press(getByTestId('header-search'));
-        expect(mockRouter.push).toHaveBeenCalledWith('/search');
-        fireEvent.press(getByTestId('header-profile'));
-        expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/profil');
     });
 
     describe('creatorsFromLives', () => {

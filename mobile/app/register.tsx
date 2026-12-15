@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Text, type TextInputInstance, View } from 'react-native';
 
 import AuthLayout from '@/components/auth/AuthLayout';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
@@ -84,12 +84,12 @@ export default function RegisterScreen() {
     const [ageConfirmed, setAgeConfirmed] = useState(false);
     const [ageError, setAgeError] = useState(false);
 
-    const firstNameRef = useRef<TextInput>(null);
-    const lastNameRef = useRef<TextInput>(null);
-    const usernameRef = useRef<TextInput>(null);
-    const passwordRef = useRef<TextInput>(null);
-    const phoneRef = useRef<TextInput>(null);
-    const descriptionRef = useRef<TextInput>(null);
+    const firstNameRef = useRef<TextInputInstance>(null);
+    const lastNameRef = useRef<TextInputInstance>(null);
+    const usernameRef = useRef<TextInputInstance>(null);
+    const passwordRef = useRef<TextInputInstance>(null);
+    const phoneRef = useRef<TextInputInstance>(null);
+    const descriptionRef = useRef<TextInputInstance>(null);
     const submittingRef = useRef(false);
 
     const clearError = useCallback((field: RegisterFieldName) => {
@@ -232,7 +232,6 @@ export default function RegisterScreen() {
             <AuthLayout
                 testID="register-screen"
                 back={{ label: t('common.back'), onPress: handleBackToLogin, testID: 'register-back' }}
-                label={t('auth.signup.label')}
                 title={t('auth.signup.title')}
                 subtitle={t('auth.signup.subtitle')}
                 bottomText={t('auth.signup.hasAccount')}
@@ -450,7 +449,7 @@ export default function RegisterScreen() {
                             ageError && !ageConfirmed && styles.checkboxError,
                         ]}
                     >
-                        {ageConfirmed ? <Ionicons name="checkmark" size={16} color={'#fff'} /> : null}
+                        {ageConfirmed ? <Ionicons name="checkmark" size={16} color={colors.onBrand} /> : null}
                     </View>
                     <Text style={styles.ageLabel}>{t('auth.signup.ageConfirm')}</Text>
                 </Pressable>
@@ -556,7 +555,7 @@ export default function RegisterScreen() {
     );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, fonts }) => ({
     eyeButton: {
         padding: 4,
         marginLeft: 8,
@@ -675,7 +674,7 @@ const useStyles = makeStyles(({ colors }) => ({
     },
     modalTitle: {
         fontSize: 20,
-        fontWeight: '600',
+        fontFamily: fonts.display,
         color: colors.text,
     },
     modalClose: {

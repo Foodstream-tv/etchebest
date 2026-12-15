@@ -25,6 +25,7 @@ export type LiveDTO = {
   status: LiveStatus;
   scheduled_at?: string;
   created_at: string;
+  ended_at?: string;
   thumbnail_url?: string;
   preview_gif?: string;
   current_viewers: number;
@@ -86,6 +87,16 @@ export async function getLives(params: GetLivesParams = {}): Promise<LivesPage> 
 
 export async function getLiveByRoomId(roomId: string): Promise<LiveDTO> {
   return request<LiveDTO>(`/lives/${seg(roomId)}`, { auth: 'optional' });
+}
+
+/** Replaces the tags of a live that has not ended: allowed to its host only (403 otherwise). */
+export async function updateLiveTags(roomId: string, tags: readonly string[]): Promise<LiveDTO> {
+  return request<LiveDTO>(`/lives/${seg(roomId)}/tags`, { method: 'PATCH', body: { tags } });
+}
+
+/** Deletes a live or a replay: allowed to its host only (403 otherwise). */
+export async function deleteLive(live: Pick<LiveDTO, 'id' | 'room_id'>): Promise<void> {
+  await request<unknown>(`/lives/${seg(live.room_id || String(live.id))}`, { method: 'DELETE' });
 }
 
 /** Withdraws the replay of a live: allowed to its host and to the people who took part in it (403 otherwise). */

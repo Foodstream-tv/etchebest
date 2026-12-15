@@ -75,12 +75,10 @@ describe('LoginScreen', () => {
         mockedSaveAuth.mockImplementation(() => Promise.resolve());
     });
 
-    it('renders the web wording and the hero', () => {
+    it('renders the web wording', () => {
         const { getByText, getByPlaceholderText, getByTestId } = render(<LoginScreen />);
 
-        expect(getByText('Connexion')).toBeTruthy();
         expect(getByText('Bienvenue')).toBeTruthy();
-        expect(getByText(/Cuisinez en live/)).toBeTruthy();
         expect(getByPlaceholderText('Adresse e-mail')).toBeTruthy();
         expect(getByPlaceholderText('Mot de passe')).toBeTruthy();
         expect(getByText('Se connecter')).toBeTruthy();

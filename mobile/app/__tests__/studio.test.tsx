@@ -72,14 +72,15 @@ beforeEach(() => {
 });
 
 describe('StudioScreen - wizard', () => {
-    it('opens on step 1 with the Marmiton import, title, tags and level, and a preview', async () => {
+    it('opens on step 1 with the Marmiton import, title, level and times, and a preview', async () => {
         const view = await renderStudio();
         expect(view.getByText('Foodstream Studio')).toBeTruthy();
         expect(view.getByText('Étape 1 sur 3')).toBeTruthy();
         expect(view.getByTestId('marmiton-import')).toBeTruthy();
         expect(view.getByTestId('studio-title')).toBeTruthy();
-        expect(view.getByTestId('tag-Italien')).toBeTruthy();
+        expect(view.queryByTestId('tag-Italien')).toBeNull(); // chosen in the live itself
         expect(view.getByTestId('level-Débutant')).toBeTruthy();
+        expect(view.getByTestId('cook-time')).toBeTruthy();
         expect(view.getByTestId('studio-preview')).toBeTruthy();
         expect(view.getByTestId('preview-title').props.children).toBe('Ramen Tonkotsu en 30 minutes');
         expect(view.queryByTestId('scheduled-live')).toBeNull();
@@ -111,16 +112,13 @@ describe('StudioScreen - wizard', () => {
         expect(view.getByText('Étape 2 sur 3')).toBeTruthy();
     });
 
-    it('shows the live preview: title, first 3 tags and the level', async () => {
+    it('shows the live preview: title and level', async () => {
         const view = await renderStudio();
         fireEvent.changeText(view.getByTestId('studio-title'), 'Pasta maison');
-        ['Italien', 'Français', 'Japonais', 'Indien'].forEach((tag) => fireEvent.press(view.getByTestId(`tag-${tag}`)));
         fireEvent.press(view.getByTestId('level-Avancé'));
 
         const preview = within(view.getByTestId('studio-preview'));
         expect(view.getByTestId('preview-title').props.children).toBe('Pasta maison');
-        ['Italien', 'Français', 'Japonais'].forEach((tag) => expect(preview.getByText(tag)).toBeTruthy());
-        expect(preview.queryByText('Indien')).toBeNull(); // only the first 3 tags
         expect(preview.getByText('Avancé')).toBeTruthy();
     });
 
@@ -146,59 +144,11 @@ describe('StudioScreen - wizard', () => {
 });
 
 describe('StudioScreen - step 1', () => {
-    it('toggles tags, limits the selection to 5 and adds custom tags', async () => {
-        const view = await renderStudio();
-        ['Italien', 'Français', 'Chinois'].forEach((tag) => fireEvent.press(view.getByTestId(`tag-${tag}`)));
-        expect(view.getByText('3/5 tags')).toBeTruthy();
-
-        fireEvent.changeText(view.getByTestId('custom-tag-input'), '  Fait   minute ');
-        fireEvent.press(view.getByTestId('custom-tag-add'));
-        expect(view.getByTestId('selected-tag-Fait minute')).toBeTruthy();
-        expect(view.getByText('4/5 tags')).toBeTruthy();
-
-        // duplicate (case-insensitive) is ignored
-        fireEvent.changeText(view.getByTestId('custom-tag-input'), 'fait minute');
-        fireEvent.press(view.getByTestId('custom-tag-add'));
-        expect(view.getByText('4/5 tags')).toBeTruthy();
-
-        fireEvent.press(view.getByTestId('tag-Indien'));
-        expect(view.getByText('5/5 tags')).toBeTruthy();
-        fireEvent.changeText(view.getByTestId('custom-tag-input'), 'Un de trop');
-        fireEvent.press(view.getByTestId('custom-tag-add'));
-        expect(view.getByText('Tu peux choisir 5 tags au maximum.')).toBeTruthy();
-        expect(view.getByText('5/5 tags')).toBeTruthy();
-
-        fireEvent.press(view.getByTestId('selected-tag-Chinois'));
-        expect(view.queryByText('Tu peux choisir 5 tags au maximum.')).toBeNull();
-        expect(view.getByText('4/5 tags')).toBeTruthy();
-    });
-
     it('caps the title at 80 characters', async () => {
         const view = await renderStudio();
         expect(view.getByTestId('studio-title').props.maxLength).toBe(80);
     });
 
-    it('opens one tag group at a time (Cuisine first)', async () => {
-        const view = await renderStudio();
-        expect(view.getByTestId('tag-Italien')).toBeTruthy();
-        expect(view.queryByTestId('tag-Vegan')).toBeNull();
-
-        fireEvent.press(view.getByTestId('tag-group-studio.go.tagGroup.dish'));
-        expect(view.getByTestId('tag-Vegan')).toBeTruthy();
-        expect(view.queryByTestId('tag-Italien')).toBeNull();
-
-        fireEvent.press(view.getByTestId('tag-group-studio.go.tagGroup.dish'));
-        expect(view.queryByTestId('tag-Vegan')).toBeNull();
-    });
-
-    it('keeps tags picked in another group', async () => {
-        const view = await renderStudio();
-        fireEvent.press(view.getByTestId('tag-Italien'));
-        fireEvent.press(view.getByTestId('tag-group-studio.go.tagGroup.dish'));
-        fireEvent.press(view.getByTestId('tag-Vegan'));
-        expect(view.getByText('2/5 tags')).toBeTruthy();
-        expect(view.getByTestId('selected-tag-Italien')).toBeTruthy();
-    });
 });
 
 describe('StudioScreen - Marmiton import', () => {
@@ -225,14 +175,15 @@ describe('StudioScreen - Marmiton import', () => {
         expect(view.getByTestId('studio-title').props.value).toBe('Pâtes carbonara');
         expect(view.getByTestId('studio-source').props.value).toBe('https://www.marmiton.org/recettes/carbonara.aspx');
 
+        expect(view.getByTestId('cook-time').props.value).toBe('10');
+        expect(view.getByTestId('prep-time').props.value).toBe('5');
+
         fireEvent.press(view.getByTestId('step-next'));
         expect(view.getByTestId('studio-description').props.value).toBe('La vraie recette.');
         expect(view.getByText('pâtes (200 g)')).toBeTruthy();
         expect(view.getByText('sel (Au goût)')).toBeTruthy();
         expect(view.getByText('Cuire les pâtes', { exact: false })).toBeTruthy();
         expect(view.getByText('casserole')).toBeTruthy();
-        expect(view.getByTestId('cook-time').props.value).toBe('10');
-        expect(view.getByTestId('prep-time').props.value).toBe('5');
     });
 
     it('shows the backend message when the import fails and lets the user retry', async () => {
@@ -374,6 +325,7 @@ describe('StudioScreen - step 2 (recipe)', () => {
         fireEvent.press(view.getByTestId('plating-add'));
         expect(view.getByText('Dresser en nid', { exact: false })).toBeTruthy();
 
+        goTo(view, 1);
         fireEvent.changeText(view.getByTestId('prep-time'), '15x');
         fireEvent.changeText(view.getByTestId('rest-time'), '30');
         fireEvent.changeText(view.getByTestId('cook-time'), '999');
@@ -416,7 +368,7 @@ describe('StudioScreen - step 2 (utensils, steppers)', () => {
     });
 
     it('steps the three times with big - / + buttons (5 min), within their bounds', async () => {
-        const view = await onStep2();
+        const view = await renderStudio();
         expect(view.getByTestId('prep-time-minus').props.accessibilityState).toMatchObject({ disabled: true });
 
         fireEvent.press(view.getByTestId('prep-time-plus'));
@@ -440,9 +392,9 @@ describe('StudioScreen - step 2 (utensils, steppers)', () => {
         const view = await renderStudio();
         expect(view.getByTestId('form-progress-text').props.children).toBe('Fiche complétée à 0 %');
         fireEvent.changeText(view.getByTestId('studio-title'), 'Pasta maison');
-        expect(view.getByTestId('form-progress-text').props.children).toBe('Fiche complétée à 13 %');
-        fireEvent.press(view.getByTestId('tag-Italien'));
-        expect(view.getByTestId('form-progress-text').props.children).toBe('Fiche complétée à 25 %');
+        expect(view.getByTestId('form-progress-text').props.children).toBe('Fiche complétée à 14 %');
+        fireEvent.changeText(view.getByTestId('cook-time'), '10');
+        expect(view.getByTestId('form-progress-text').props.children).toBe('Fiche complétée à 29 %');
     });
 });
 
@@ -471,17 +423,15 @@ describe('StudioScreen - go live now', () => {
         expect(getLiveDraft(params.draft)).toEqual({ description: '', thumbnailUrl: undefined, recordReplay: true });
     });
 
-    it('passes tags, description, recipe and a pasted thumbnail url', async () => {
+    it('passes the description, recipe and a pasted thumbnail url', async () => {
         const view = await renderStudio();
         fireEvent.changeText(view.getByTestId('studio-title'), 'Pasta maison');
-        fireEvent.press(view.getByTestId('tag-Italien'));
-        fireEvent.press(view.getByTestId('tag-Français'));
+        fireEvent.changeText(view.getByTestId('cook-time'), '12');
         fireEvent.press(view.getByTestId('step-next'));
         fireEvent.changeText(view.getByTestId('studio-description'), '  Tagliatelles fraîches  ');
         fireEvent.changeText(view.getByTestId('ingredient-name'), 'Farine');
         fireEvent.changeText(view.getByTestId('ingredient-qty'), '200 g');
         fireEvent.press(view.getByTestId('ingredient-add'));
-        fireEvent.changeText(view.getByTestId('cook-time'), '12');
         fireEvent.press(view.getByTestId('step-next'));
         fireEvent.changeText(view.getByTestId('thumbnail-url'), ' https://img.example/pasta.jpg ');
         fireEvent.press(view.getByTestId('duration-90'));
@@ -493,7 +443,6 @@ describe('StudioScreen - go live now', () => {
         expect(params).toMatchObject({
             mode: 'host',
             title: 'Pasta maison',
-            tags: 'Italien,Français',
             durationMinutes: '90',
         });
         expect(params).not.toHaveProperty('thumbnailUrl');

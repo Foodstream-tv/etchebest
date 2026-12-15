@@ -4,19 +4,15 @@ import { Pressable, Text, View } from 'react-native';
 import FloatingLabelInput from '@/components/FloatingLabelInput';
 import { AddRow, NumberedList, RemovableChips } from '@/components/studio/ListEditors';
 import { FieldLabel, IconButton, Notice, Panel, StudioInput } from '@/components/studio/primitives';
-import StepperShell from '@/components/studio/StepperShell';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles } from '@/contexts/ThemeContext';
 import { type StudioForm } from '@/hooks/useStudioForm';
 import { getUtensilEmoji, presetIdOf, UTENSIL_PRESETS } from '@/utils/utensils';
 import {
     canAppendHint,
-    COOK_TIMER_MAX_MINUTES,
     DEFAULT_QUANTITY,
     DESCRIPTION_HINTS,
     DESCRIPTION_MAX,
-    MINUTES_MAX,
-    parseMinutes,
     type RecipeForm,
 } from '@/utils/studioRecipe';
 
@@ -27,51 +23,6 @@ type Props = {
     onAddHint: (hint: string) => void;
 };
 
-const MINUTES_STEP = 5;
-
-/** "- [ 15 min ] +": the field and the two buttons share the same height; typing still works. */
-function MinutesField({
-    label,
-    value,
-    onChange,
-    max = MINUTES_MAX,
-    testID,
-}: Readonly<{ label: string; value: number; onChange: (minutes: number) => void; max?: number; testID: string }>) {
-    const { t } = useI18n();
-    const styles = useStyles();
-    const clamp = (minutes: number) => Math.min(max, Math.max(0, minutes));
-    return (
-        <Panel>
-            <StepperShell
-                value={value}
-                bumpOnChange={false}
-                onDecrement={() => onChange(clamp(value - MINUTES_STEP))}
-                onIncrement={() => onChange(clamp(value + MINUTES_STEP))}
-                decrementDisabled={value <= 0}
-                incrementDisabled={value >= max}
-                decrementLabel={`${t('common.decrease')} – ${label}`}
-                incrementLabel={`${t('common.increase')} – ${label}`}
-                decrementTestID={`${testID}-minus`}
-                incrementTestID={`${testID}-plus`}
-            >
-                <StudioInput
-                    style={styles.minutesInput}
-                    value={value === 0 ? '' : String(value)}
-                    onChangeText={(text) => onChange(parseMinutes(text, max))}
-                    placeholder="0"
-                    accessibilityLabel={label}
-                    keyboardType="number-pad"
-                    maxLength={3}
-                    textAlign="center"
-                    testID={testID}
-                />
-                <Text style={styles.unit}>min</Text>
-            </StepperShell>
-        </Panel>
-    );
-}
-
-/** Step 2: description, then the recipe the viewers will follow (ingredients, steps, times, utensils, plating). */
 export default function StepRecipe({ form, onChange, onRecipeChange, onAddHint }: Readonly<Props>) {
     const { t } = useI18n();
     const styles = useStyles();
@@ -217,16 +168,6 @@ export default function StepRecipe({ form, onChange, onRecipeChange, onAddHint }
                 </View>
 
                 <View style={styles.field}>
-                    <FieldLabel label={t('studio.recipe.prepTime')} />
-                    <MinutesField label={t('studio.recipe.prepTime')} value={recipe.prepTimeMins} onChange={(v) => onRecipeChange({ prepTimeMins: v })} testID="prep-time" />
-                </View>
-
-                <View style={styles.field}>
-                    <FieldLabel label={t('studio.recipe.restTime')} />
-                    <MinutesField label={t('studio.recipe.restTime')} value={recipe.restTimeMins} onChange={(v) => onRecipeChange({ restTimeMins: v })} testID="rest-time" />
-                </View>
-
-                <View style={styles.field}>
                     <FieldLabel label={t('studio.recipe.utensils')} />
                     <Panel>
                         <AddRow
@@ -266,17 +207,6 @@ export default function StepRecipe({ form, onChange, onRecipeChange, onAddHint }
                             prefix={getUtensilEmoji}
                         />
                     </Panel>
-                </View>
-
-                <View style={styles.field}>
-                    <FieldLabel label={t('studio.recipe.cookTime')} />
-                    <MinutesField
-                        label={t('studio.recipe.cookTime')}
-                        value={recipe.cookTimeMins}
-                        onChange={(v) => onRecipeChange({ cookTimeMins: v })}
-                        max={COOK_TIMER_MAX_MINUTES}
-                        testID="cook-time"
-                    />
                 </View>
 
                 <View style={styles.field}>
@@ -361,15 +291,6 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     ingredientQty: {
         width: 86,
     },
-    minutesInput: {
-        // sits inside the stepper field: no border of its own, the number is the star
-        minWidth: 56,
-        minHeight: 48,
-        borderWidth: 0,
-        backgroundColor: 'transparent',
-        fontSize: 20,
-        fontWeight: '800',
-    },
     quickLabel: {
         color: colors.muted,
         fontSize: 11,
@@ -410,10 +331,5 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     presetTextSelected: {
         color: colors.onBrand,
-    },
-    unit: {
-        color: colors.muted,
-        fontSize: 14,
-        fontWeight: '600',
     },
 }));

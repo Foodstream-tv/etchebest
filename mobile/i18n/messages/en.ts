@@ -4,6 +4,7 @@ import { en as common } from './areas/common';
 import { en as home } from './areas/home';
 import { en as profile } from './areas/profile';
 import { en as settings } from './areas/settings';
+import { en as shop } from './areas/shop';
 import { en as studio } from './areas/studio';
 import { en as live } from './areas/live';
 import fr from './fr';
@@ -21,6 +22,7 @@ const en: TranslationMessages = {
     ...home,
     ...profile,
     ...settings,
+    ...shop,
     ...studio,
     ...live,
 };

@@ -31,7 +31,7 @@ export default function PlayerOverlay({ status, message, attempt = 0, maxAttempt
     if (status === 'error') {
         return (
             <View style={styles.overlay} testID="player-error">
-                <Ionicons name="cloud-offline-outline" size={36} color={colors.onBrand} />
+                <Ionicons name="cloud-offline-outline" size={36} color={colors.onDark} />
                 <Text style={styles.text} accessibilityRole="alert">
                     {message}
                 </Text>
@@ -65,7 +65,7 @@ const useStyles = makeStyles(({ colors }) => ({
         backgroundColor: 'rgba(0, 0, 0, 0.7)',
     },
     text: {
-        color: colors.onBrand,
+        color: colors.onDark,
         fontSize: 14,
         lineHeight: 20,
         textAlign: 'center',

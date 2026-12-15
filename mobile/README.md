@@ -19,7 +19,7 @@ npx expo prebuild --clean
 
 To run on Android:
 ```bash
-npx expo run:android
+npx expo run:android --port 8082
 ```
 
 To run on iOS:

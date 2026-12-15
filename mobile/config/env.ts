@@ -32,6 +32,10 @@ export const config = {
   googleAndroidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '',
   googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '',
   googleRedirectUri: process.env.EXPO_PUBLIC_GOOGLE_REDIRECT_URI || '',
+
+  // Live player of a running live, off by default as on the web (NEXT_PUBLIC_LIVE_VIEWER): a live is joined
+  // to cook with the chef, and watched afterwards as a replay.
+  liveViewer: process.env.EXPO_PUBLIC_LIVE_VIEWER === 'true',
 } as const;
 
 export default config;

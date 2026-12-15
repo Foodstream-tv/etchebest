@@ -2,31 +2,24 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { orbs } from '@/constants/theme';
+import { pageGlow } from '@/constants/theme';
 import { useTheme } from '@/contexts/ThemeContext';
 
-type BrandBackdropProps = {
-    compact?: boolean;
-};
-
-/** Decorative orange orbs of the web background (AppBackground.tsx), themed. */
-export default function BrandBackdrop({ compact = false }: Readonly<BrandBackdropProps>) {
-    const { scheme } = useTheme();
-    const palette = orbs[scheme];
+/**
+ * Page background of the web (AppBackground.tsx): one calm warm tint coming from the top left.
+ * The web uses a radial gradient, which React Native cannot draw without an extra native module:
+ * a diagonal linear one gives the same soft falloff on a phone-sized screen.
+ */
+export default function BrandBackdrop() {
+    const { scheme, colors } = useTheme();
 
     return (
         <View style={styles.overlay} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LinearGradient
-                colors={palette.main}
-                start={{ x: 0.3, y: 0.3 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.orb, compact ? styles.orbMainCompact : styles.orbMain]}
-            />
-            <LinearGradient
-                colors={palette.secondary}
-                start={{ x: 0.8, y: 0.2 }}
-                end={{ x: 0.3, y: 0.9 }}
-                style={[styles.orb, compact ? styles.orbSecondaryCompact : styles.orbSecondary]}
+                colors={[pageGlow[scheme], colors.bg]}
+                start={{ x: 0.25, y: 0 }}
+                end={{ x: 0.6, y: 0.65 }}
+                style={styles.fill}
             />
         </View>
     );
@@ -36,32 +29,7 @@ const styles = StyleSheet.create({
     overlay: {
         ...StyleSheet.absoluteFill,
     },
-    orb: {
-        borderRadius: 999,
-        position: 'absolute',
-    },
-    orbMain: {
-        width: 360,
-        height: 360,
-        top: -140,
-        right: -140,
-    },
-    orbMainCompact: {
-        width: 280,
-        height: 280,
-        top: -110,
-        right: -100,
-    },
-    orbSecondary: {
-        width: 260,
-        height: 260,
-        bottom: -100,
-        left: -110,
-    },
-    orbSecondaryCompact: {
-        width: 180,
-        height: 180,
-        bottom: -70,
-        left: -80,
+    fill: {
+        flex: 1,
     },
 });

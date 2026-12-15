@@ -65,7 +65,6 @@ describe('RegisterScreen', () => {
         const { getByText, getByPlaceholderText } = render(<RegisterScreen />);
 
         expect(getByText('Créer un compte')).toBeTruthy();
-        expect(getByText('Inscription')).toBeTruthy();
         expect(getByPlaceholderText('Adresse e-mail')).toBeTruthy();
         expect(getByPlaceholderText('Prénom')).toBeTruthy();
         expect(getByPlaceholderText('Nom')).toBeTruthy();

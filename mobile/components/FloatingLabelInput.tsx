@@ -78,8 +78,8 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         paddingHorizontal: 16,
         borderRadius: radii.lg,
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        borderColor: colors.fieldBorder,
+        backgroundColor: colors.field,
         width: '100%',
     },
     groupFocused: {
@@ -99,6 +99,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
     },
     input: {
         flex: 1,
+        minWidth: 0, // a browser never shrinks a field below its own width otherwise
         fontSize: 17,
         fontWeight: '500',
         color: colors.text,

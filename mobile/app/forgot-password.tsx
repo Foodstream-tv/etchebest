@@ -58,7 +58,6 @@ export default function ForgotPasswordScreen() {
         <AuthLayout
             testID="forgot-password-screen"
             back={{ label: t('auth.forgot.backToSignin'), onPress: handleBack, testID: 'back-to-login-button' }}
-            label={t('auth.forgot.label')}
             title={sent ? t('auth.forgot.titleSent') : t('auth.forgot.title')}
             subtitle={sent ? t('auth.forgot.subtitleSent') : t('auth.forgot.subtitle')}
         >

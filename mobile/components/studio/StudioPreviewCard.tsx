@@ -51,7 +51,7 @@ export default function StudioPreviewCard({ imageUri, title, tags, date, time }:
                             <Ionicons name="image-outline" size={40} color={colors.placeholder} />
                         </View>
                     )}
-                    <Badge label="LIVE" tone="gradient" style={styles.badge} />
+                    <Badge label="LIVE" tone="live" style={styles.badge} />
                 </View>
                 <View style={styles.body}>
                     {tags.length > 0 ? (

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
+import KeyboardSpace from '@/components/app/KeyboardSpace';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 
@@ -27,41 +28,45 @@ export default function Sheet({ visible, title, onClose, locked = false, scroll 
         <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
             <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <Pressable style={styles.scrim} onPress={dismiss} accessibilityLabel={t('common.close')} accessibilityRole="button" />
-                <View style={styles.card} testID={testID} accessibilityViewIsModal>
-                    <View style={styles.header}>
-                        <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
-                            {title}
-                        </Text>
-                        <Pressable
-                            onPress={dismiss}
-                            disabled={locked}
-                            hitSlop={8}
-                            accessibilityRole="button"
-                            accessibilityLabel={t('profile.closeWindowAria')}
-                            style={styles.close}
-                        >
-                            <Ionicons name="close" size={22} color={colors.text} />
-                        </Pressable>
+                <KeyboardSpace style={styles.center} pointerEvents="box-none">
+                    <View style={styles.card} testID={testID} accessibilityViewIsModal>
+                        <View style={styles.header}>
+                            <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
+                                {title}
+                            </Text>
+                            <Pressable
+                                onPress={dismiss}
+                                disabled={locked}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('profile.closeWindowAria')}
+                                style={styles.close}
+                            >
+                                <Ionicons name="close" size={22} color={colors.text} />
+                            </Pressable>
+                        </View>
+                        {scroll ? (
+                            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+                                {children}
+                            </ScrollView>
+                        ) : (
+                            children
+                        )}
                     </View>
-                    {scroll ? (
-                        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-                            {children}
-                        </ScrollView>
-                    ) : (
-                        children
-                    )}
-                </View>
+                </KeyboardSpace>
             </KeyboardAvoidingView>
         </Modal>
     );
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
     backdrop: {
         flex: 1,
-        justifyContent: 'center',
         padding: 20,
         backgroundColor: colors.overlay,
+    },
+    center: {
+        justifyContent: 'center',
     },
     scrim: {
         position: 'absolute',
@@ -92,7 +97,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
         flex: 1,
         color: colors.text,
         fontSize: 18,
-        fontWeight: '700',
+        fontFamily: fonts.display,
     },
     close: {
         width: 44,

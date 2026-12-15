@@ -454,7 +454,7 @@ export default function SettingsScreen(): React.JSX.Element {
 							setDeleteError(null);
 							setDeleteOpen(true);
 						}}
-						icon={<Ionicons name="trash-outline" size={18} color={colors.onBrand} />}
+						icon={<Ionicons name="trash-outline" size={18} color={colors.onDark} />}
 						testID="settings-delete-account"
 					/>
 				</Section>
@@ -466,7 +466,7 @@ export default function SettingsScreen(): React.JSX.Element {
 	);
 }
 
-const useStyles = makeStyles(({ colors, radii }) => ({
+const useStyles = makeStyles(({ colors, radii, fonts }) => ({
 	content: {
 		padding: 18,
 		paddingBottom: 32,
@@ -493,7 +493,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
 	title: {
 		color: colors.text,
 		fontSize: 26,
-		fontWeight: '700',
+		fontFamily: fonts.display,
 		letterSpacing: -0.4,
 	},
 	section: {
@@ -506,7 +506,7 @@ const useStyles = makeStyles(({ colors, radii }) => ({
 	sectionTitle: {
 		color: colors.text,
 		fontSize: 18,
-		fontWeight: '700',
+		fontFamily: fonts.display,
 	},
 	sectionSubtitle: {
 		color: colors.muted,

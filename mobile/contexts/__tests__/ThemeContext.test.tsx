@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import { palettes } from '@/constants/theme';
 import storage from '@/services/storage';
 
-import { makeStyles, parseThemePreference, resolveScheme, ThemeProvider, THEME_STORAGE_KEY, useTheme } from '../ThemeContext';
+import { A11Y_STORAGE_KEY, makeStyles, parseThemePreference, resolveScheme, ThemeProvider, THEME_STORAGE_KEY, useTheme } from '../ThemeContext';
 
 jest.mock('@/services/storage', () => ({
     __esModule: true,
@@ -83,6 +83,22 @@ describe('ThemeContext', () => {
         unmount();
         resolveRead('light'); // resolves after unmount: must not throw / warn
         await Promise.resolve();
+    });
+
+    it('applies the stored text size to the typography of makeStyles, and only to it', async () => {
+        mockedStorage.getItem.mockImplementation((key: string) => Promise.resolve(key === A11Y_STORAGE_KEY ? '130-normal-none' : 'light'));
+        const useStyles = makeStyles(() => ({ text: { fontSize: 10, lineHeight: 20, padding: 10 } }));
+        const { result } = renderHook(() => ({ theme: useTheme(), styles: useStyles() }), { wrapper: ThemeProvider });
+
+        await waitFor(() => expect(result.current.theme.ready).toBe(true));
+        expect(result.current.styles.text).toEqual({ fontSize: 13, lineHeight: 26, padding: 10 });
+
+        await act(async () => {
+            await result.current.theme.updateAccessibility({ textSize: 100, contrast: 'high' });
+        });
+        expect(result.current.styles.text).toEqual({ fontSize: 10, lineHeight: 20, padding: 10 });
+        expect(result.current.theme.colors.text).toBe('#000000');
+        expect(mockedStorage.setItem).toHaveBeenCalledWith(A11Y_STORAGE_KEY, '100-high-none');
     });
 
     it('makeStyles rebuilds styles when the scheme changes', async () => {

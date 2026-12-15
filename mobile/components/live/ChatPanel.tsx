@@ -2,10 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FlatList,
-    KeyboardAvoidingView,
     NativeScrollEvent,
     NativeSyntheticEvent,
-    Platform,
     Pressable,
     StyleProp,
     Text,
@@ -17,6 +15,7 @@ import {
 import Button from '@/components/ui/Button';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
+import { useKeyboardOverlap } from '@/hooks/useKeyboardOverlap';
 import { usePolling } from '@/hooks/usePolling';
 import { ChatMessage, getChatMessages, MAX_CHAT_MESSAGE_LENGTH, postChatMessage } from '@/services/streaming';
 
@@ -44,6 +43,8 @@ type ChatPanelProps = {
     /** Name shown on the optimistic copy of our own messages */
     username?: string;
     onSignIn: () => void;
+    /** Told the number of messages received each time it changes (unread badge while the chat is hidden) */
+    onCountChange?: (count: number) => void;
     style?: StyleProp<ViewStyle>;
 };
 
@@ -61,7 +62,7 @@ export function unconfirmedPending(server: readonly ChatMessage[], pending: read
     );
 }
 
-export default function ChatPanel({ roomId, signedIn, username, onSignIn, style }: Readonly<ChatPanelProps>) {
+export default function ChatPanel({ roomId, signedIn, username, onSignIn, onCountChange, style }: Readonly<ChatPanelProps>) {
     const styles = useStyles();
     const { colors } = useTheme();
     const { t } = useI18n();
@@ -74,6 +75,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
     const [sendError, setSendError] = useState<string | null>(null);
     const [hasNew, setHasNew] = useState(false);
 
+    const { ref: rootRef, overlap: keyboardOverlap, onLayout: onRootLayout } = useKeyboardOverlap();
     const listRef = useRef<FlatList<ChatRow>>(null);
     const atBottomRef = useRef(true);
     const mountedRef = useRef(true);
@@ -115,6 +117,10 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
     }, [roomId, signedIn]);
 
     usePolling(fetchChat, CHAT_POLL_INTERVAL_MS, [fetchChat]);
+
+    useEffect(() => {
+        onCountChange?.(messages.length);
+    }, [messages.length, onCountChange]);
 
     const rows = useMemo<ChatRow[]>(
         () => [
@@ -202,11 +208,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
     const canSend = text.trim().length > 0 && !sending;
 
     return (
-        <KeyboardAvoidingView
-            style={[styles.root, style]}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            testID="chat-panel"
-        >
+        <View ref={rootRef} onLayout={onRootLayout} style={[styles.root, style, { paddingBottom: keyboardOverlap }]} testID="chat-panel">
             <View style={styles.heading}>
                 <Text style={styles.headingText}>{t('watch.room.chatHeading')}</Text>
                 <Text style={styles.headingText}>
@@ -294,7 +296,7 @@ export default function ChatPanel({ roomId, signedIn, username, onSignIn, style 
                     <Button label={t('watch.room.chatSignIn')} variant="ghost" size="sm" onPress={onSignIn} testID="chat-sign-in" />
                 </View>
             )}
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 
