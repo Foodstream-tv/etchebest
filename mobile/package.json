@@ -67,7 +67,16 @@
   },
   "overrides": {
     "@tootallnate/once": "3.0.1",
-    "postcss": "^8.5.23"
+    "postcss": "^8.5.23",
+    "glob": "^14.0.9",
+    "minimatch@^10.0.0": "^11.0.13",
+    "minimatch@^11.0.0": "^11.0.13",
+    "test-exclude": "^8.0.0",
+    "react-native-vector-icons": "npm:@expo/vector-icons@^15.0.3",
+    "jest-environment-jsdom": {
+      ".": "^30.5.2",
+      "jsdom": "^27.0.0"
+    }
   },
   "private": true,
   "expo": {
@@ -79,5 +88,8 @@
         "listUnknownPackages": false
       }
     }
+  },
+  "allowScripts": {
+    "unrs-resolver": false
   }
 }

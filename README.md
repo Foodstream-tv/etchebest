@@ -34,7 +34,7 @@ Chaque live peut être conservé en **replay**.
          │  HTTP / WebSocket (API, chat, signalisation)  │
          │  WebRTC UDP (hôte + co-streamers)             │
          │  HLS (spectateurs, replays)                   │
-         ▼                     ▼                       ▼
+         ▼                     ▼                         ▼
 ┌──────────────────────────────────────────────────────────────┐
 │  backend (Go 1.26, Gin)                               :8081  │
 │  - API REST + WebSocket, Swagger : /api/swagger/index.html   │
