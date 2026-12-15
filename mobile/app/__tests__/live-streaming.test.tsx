@@ -297,26 +297,42 @@ describe('LiveStreamingScreen - host', () => {
     });
 
     describe('navigation guard (swipe-back, back gesture, header back)', () => {
-        const navigation = (jest.requireMock('expo-router') as { __mockNavigation: { addListener: jest.Mock; setOptions: jest.Mock } }).__mockNavigation;
-        const lastGuard = () => {
-            const calls = navigation.addListener.mock.calls.filter(([name]: [string]) => name === 'beforeRemove');
-            return calls[calls.length - 1][1] as (event: { data: { action: { type: string } }; preventDefault: () => void }) => void;
+        type Blocked = { data: { action: { type: string } }; repeat: () => void };
+        const router = jest.requireMock('expo-router') as {
+            __mockNavigation: { setOptions: jest.Mock };
+            __mockRouter: { back: jest.Mock };
+            usePreventRemove: jest.Mock;
         };
-        const event = (type: string) => ({ data: { action: { type } }, preventDefault: jest.fn() });
+        const allowExit = jest.fn();
+        /** Arguments of the last render: is leaving blocked, and what happens when it is. */
+        const guard = () => {
+            const [blocked, onBlocked] = router.usePreventRemove.mock.lastCall as [boolean, (event: Blocked) => void];
+            return { blocked, onBlocked };
+        };
+        const event = (type: string) => ({ data: { action: { type } }, repeat: jest.fn() });
 
-        it('asks for confirmation instead of leaving while a live is running', () => {
+        beforeEach(() => {
+            allowExit.mockClear();
+            router.__mockRouter.back.mockClear();
+            router.usePreventRemove.mockReset().mockReturnValue(allowExit);
+        });
+
+        it.each(['GO_BACK', 'POP', 'POP_TO_TOP'])('asks for confirmation instead of leaving while a live is running (%s)', (type) => {
             const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
             mockedUseWebRTC.mockReturnValue(hookState({ state: 'live', localStream: { id: 'local' } }));
             mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
             renderWithProviders(<LiveStreamingScreen />);
 
-            const back = event('GO_BACK');
-            lastGuard()(back);
+            expect(guard().blocked).toBe(true);
+            const back = event(type);
+            act(() => guard().onBlocked(back));
 
-            expect(back.preventDefault).toHaveBeenCalledTimes(1);
+            expect(back.repeat).not.toHaveBeenCalled();
             expect(alertSpy).toHaveBeenCalledTimes(1);
+            // still protected if the user cancels
+            expect(guard().blocked).toBe(true);
             // the iOS swipe-back gesture is disabled while live
-            expect(navigation.setOptions).toHaveBeenCalledWith({ gestureEnabled: false });
+            expect(router.__mockNavigation.setOptions).toHaveBeenCalledWith({ gestureEnabled: false });
         });
 
         it('lets the exit through once the user confirmed (and stops the live)', async () => {
@@ -326,33 +342,41 @@ describe('LiveStreamingScreen - host', () => {
             mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
             renderWithProviders(<LiveStreamingScreen />);
 
-            lastGuard()(event('POP'));
+            act(() => guard().onBlocked(event('POP')));
             const buttons = alertSpy.mock.calls[0][2] as { style?: string; onPress?: () => void }[];
             await act(async () => {
                 buttons.find((button) => button.style === 'destructive')?.onPress?.();
             });
 
             expect(hook.stopLive).toHaveBeenCalledTimes(1);
-            const exit = event('GO_BACK');
-            lastGuard()(exit);
-            expect(exit.preventDefault).not.toHaveBeenCalled();
+            expect(guard().blocked).toBe(false);
+            // the guard is lifted before navigating, or the exit would be blocked again
+            expect(allowExit).toHaveBeenCalledTimes(1);
+            expect(router.__mockRouter.back).toHaveBeenCalledTimes(1);
+            expect(allowExit.mock.invocationCallOrder[0]).toBeLessThan(router.__mockRouter.back.mock.invocationCallOrder[0]);
         });
 
-        it('does not interfere when nothing is running, or for replace/reset (e.g. session expired)', () => {
+        it('does not block anything when nothing is running', () => {
             mockedUseWebRTC.mockReturnValue(hookState({ state: 'idle' }));
             mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
-            const idle = renderWithProviders(<LiveStreamingScreen />);
-            const back = event('GO_BACK');
-            lastGuard()(back);
-            expect(back.preventDefault).not.toHaveBeenCalled();
-            expect(navigation.setOptions).toHaveBeenCalledWith({ gestureEnabled: true });
-            idle.unmount();
-
-            mockedUseWebRTC.mockReturnValue(hookState({ state: 'live', localStream: { id: 'local' } }));
             renderWithProviders(<LiveStreamingScreen />);
+
+            expect(guard().blocked).toBe(false);
+            expect(router.__mockNavigation.setOptions).toHaveBeenCalledWith({ gestureEnabled: true });
+        });
+
+        it('lets replace/reset through without asking (e.g. session expired)', () => {
+            const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+            mockedUseWebRTC.mockReturnValue(hookState({ state: 'live', localStream: { id: 'local' } }));
+            mockedParams.mockReturnValue({ mode: 'host', title: 'Mon live' });
+            renderWithProviders(<LiveStreamingScreen />);
+
             const replace = event('REPLACE');
-            lastGuard()(replace);
-            expect(replace.preventDefault).not.toHaveBeenCalled();
+            act(() => guard().onBlocked(replace));
+
+            expect(replace.repeat).toHaveBeenCalledTimes(1);
+            expect(guard().blocked).toBe(false);
+            expect(alertSpy).not.toHaveBeenCalled();
         });
     });
 

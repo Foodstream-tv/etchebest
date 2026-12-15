@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +30,9 @@ import {
 } from '@/utils/webrtcParams';
 
 type Translate = ReturnType<typeof useI18n>['t'];
+
+/** Navigation actions that mean "go back": the only ones that ask before leaving a running live. */
+const BACK_ACTIONS = new Set(['GO_BACK', 'POP', 'POP_TO_TOP']);
 
 const STATUS_LABEL_KEYS = {
     idle: 'broadcast.statusIdle',
@@ -312,14 +315,26 @@ export default function LiveStreamingScreen() {
         }
     }, [handleStartLive, isHost, joinAsCoStreamer, targetRoomId]);
 
-    // Set once the user confirmed leaving, so the navigation guard below lets that exit through.
-    const leavingRef = useRef(false);
+    // Any "go back" while live (iOS swipe-back, Android back gesture, header back, hardware back):
+    // same confirmation as the on-screen controls. Replace/reset (e.g. session expired) pass through,
+    // the hook releases the camera and the room on unmount anyway.
+    const [leaving, setLeaving] = useState(false);
+    const requestLeaveRef = useRef<() => void>(() => undefined);
+    const allowExit = usePreventRemove(active && !leaving, ({ data, repeat }) => {
+        if (BACK_ACTIONS.has(data.action.type)) {
+            requestLeaveRef.current();
+            return;
+        }
+        setLeaving(true);
+        repeat();
+    });
 
     const endAndLeave = useCallback(async () => {
-        leavingRef.current = true;
+        setLeaving(true);
         await stopLive();
+        allowExit();
         leaveScreen();
-    }, [leaveScreen, stopLive]);
+    }, [allowExit, leaveScreen, stopLive]);
 
     /** Stopping a host live ends it for everybody: always ask while something is running. */
     const requestLeave = useCallback(() => {
@@ -340,25 +355,14 @@ export default function LiveStreamingScreen() {
         });
     }, [active, endAndLeave, isHost, t]);
 
-    // Any "go back" while live (iOS swipe-back, Android back gesture, header back, hardware back):
-    // same confirmation as the on-screen controls. Replace/reset (e.g. session expired) pass through,
-    // the hook releases the camera and the room on unmount anyway.
-    const navigation = useNavigation();
-    const guardRef = useRef({ active, requestLeave });
     useEffect(() => {
-        guardRef.current = { active, requestLeave };
+        requestLeaveRef.current = requestLeave;
     });
+
+    const navigation = useNavigation();
     useEffect(() => {
         navigation.setOptions({ gestureEnabled: !active });
     }, [active, navigation]);
-    useEffect(() => {
-        return navigation.addListener('beforeRemove', (event: { data: { action: { type: string } }; preventDefault: () => void }) => {
-            if (leavingRef.current || !guardRef.current.active) return;
-            if (!['GO_BACK', 'POP', 'POP_TO_TOP'].includes(event.data.action.type)) return;
-            event.preventDefault();
-            guardRef.current.requestLeave();
-        });
-    }, [navigation]);
 
     // Android hardware back: same confirmation as the on-screen controls.
     useEffect(() => {

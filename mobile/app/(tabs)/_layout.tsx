@@ -13,7 +13,7 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 const tabIcon = (outline: IconName, filled: IconName) =>
 	function TabIcon({ color, focused }: Readonly<{ color: ColorValue; focused: boolean }>) {
-		return <Ionicons name={focused ? filled : outline} size={26} color={color} />;
+		return <Ionicons name={focused ? filled : outline} size={26} color={color as string} />;
 	};
 
 const HomeIcon = tabIcon('home-outline', 'home');

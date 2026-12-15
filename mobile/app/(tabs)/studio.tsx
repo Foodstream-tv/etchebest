@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
 import FormProgress from '@/components/studio/FormProgress';
 import { Rise } from '@/components/studio/motion';
@@ -63,7 +63,7 @@ export default function StudioScreen() {
     const [success, setSuccess] = useState<string | null>(null);
     const [scheduled, setScheduled] = useState<MyScheduledLive | null>(null);
 
-    const scrollRef = useRef<ScrollView>(null);
+    const scrollRef = useRef<ScrollViewInstance>(null);
     const navigatingRef = useRef(false);
     const leftForLiveRef = useRef(false);
     /** Synchronous guard: `busy` is only visible on the next render, a fast double tap would slip through. */

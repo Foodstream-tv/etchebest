@@ -85,7 +85,7 @@ export default function LivesList({ feed, onOpen, header, emptyTitle, emptyDescr
                             />
                         ) : null}
                     </View>
-                ) : null
+                ) : undefined
             }
             ItemSeparatorComponent={Separator}
             contentContainerStyle={styles.content}

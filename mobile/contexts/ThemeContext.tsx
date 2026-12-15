@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 import { AppTheme, ThemePreference, ThemeScheme, buildTheme } from '@/constants/theme';
 import storage from '@/services/storage';
@@ -80,13 +80,16 @@ export function useTheme(): ThemeContextValue {
   return useContext(ThemeContext) ?? FALLBACK;
 }
 
+/** React Native's strict types no longer export `StyleSheet.NamedStyles`. */
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
 /**
  * Builds a memoized StyleSheet from the active theme:
  *
  *   const useStyles = makeStyles((theme) => ({ card: { backgroundColor: theme.colors.card } }));
  *   const styles = useStyles();
  */
-export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (theme: AppTheme) => T) {
+export function makeStyles<T extends NamedStyles<T>>(factory: (theme: AppTheme) => T) {
   return function useStyles(): T {
     const theme = useTheme();
     return useMemo(

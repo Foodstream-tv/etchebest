@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, type TextInputInstance, View } from 'react-native';
 
 import AuthLayout from '@/components/auth/AuthLayout';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
@@ -36,7 +36,7 @@ export default function LoginScreen() {
     const [apiError, setApiError] = useState<string | null>(null);
     const [unverified, setUnverified] = useState<UnverifiedInfo | null>(null);
 
-    const passwordRef = useRef<TextInput>(null);
+    const passwordRef = useRef<TextInputInstance>(null);
     const submittingRef = useRef(false);
 
     const goToVerify = useCallback(

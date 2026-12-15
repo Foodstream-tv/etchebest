@@ -361,7 +361,7 @@ describe('LiveViewerScreen - scheduled', () => {
     });
 
     it('opens the Google Calendar template with the live data', async () => {
-        const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+        const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
         await renderViewer();
         fireEvent.press(screen.getByTestId('reservation-calendar'));
         expect(open).toHaveBeenCalledTimes(1);
@@ -385,7 +385,7 @@ describe('LiveViewerScreen - scheduled', () => {
 
     it('does not open the calendar when the scheduled date is invalid', async () => {
         mockedGetLive.mockResolvedValue(makeLive({ status: 'scheduled', scheduled_at: 'not-a-date' }));
-        const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+        const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
         await renderViewer();
         fireEvent.press(screen.getByTestId('reservation-calendar'));
         expect(open).not.toHaveBeenCalled();
