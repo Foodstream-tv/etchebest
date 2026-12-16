@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Foodstream-tv/etchebest/compare/v0.3.0...v0.4.0) (2026-12-16)
+
+
+### Nouveautés
+
+* **mobile:** rename the app id to live.foodstream.app ([#478](https://github.com/Foodstream-tv/etchebest/issues/478)) ([15ded7b](https://github.com/Foodstream-tv/etchebest/commit/15ded7b9fd62685562cd076f2184fab92a67305f))
+
 ## [0.3.0](https://github.com/Foodstream-tv/etchebest/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 
