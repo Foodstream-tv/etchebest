@@ -14,7 +14,7 @@
         "NSMicrophoneUsageDescription": "Cette application utilise le microphone pour diffuser des lives.",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "bundleIdentifier": "tv.foodstream.app"
+      "bundleIdentifier": "live.foodstream.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -31,7 +31,7 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_CONNECT"
       ],
-      "package": "tv.foodstream.app"
+      "package": "live.foodstream.app"
     },
     "web": {
       "bundler": "metro",
