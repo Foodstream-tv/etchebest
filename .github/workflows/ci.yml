@@ -235,3 +235,14 @@ jobs:
           push: false
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # The backend image is loaded so the recording test below can run against its own FFmpeg.
+          load: ${{ matrix.service == 'backend' }}
+          tags: etchebest-${{ matrix.service }}:ci
+
+      # The FFmpeg that records the lives is the one the image installs (Alpine's, not pinned): a new version
+      # once stalled the recording command and every replay was lost. Record a real RTP stream with it.
+      - name: Record a live with the image's FFmpeg
+        if: matrix.service == 'backend'
+        run: >-
+          docker run --rm --entrypoint sh etchebest-backend:ci -c
+          'ffmpeg -version | head -1 && go test -count=1 -run "TestTheRealCommandRecordsARTPLive|TestEveryRenditionHasTheSizeOfItsRung" -v ./internal/hls/'
