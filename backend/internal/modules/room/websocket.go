@@ -72,9 +72,8 @@ var upgrader = websocket.Upgrader{
 				}
 			}
 		}
-		// Allow foodstream domains
-		if hostname == "foodstream.live" || strings.HasSuffix(hostname, ".foodstream.live") ||
-			hostname == "foodstream.tv" || strings.HasSuffix(hostname, ".foodstream.tv") {
+		// Allow our domain and its subdomains
+		if hostname == "foodstream.live" || strings.HasSuffix(hostname, ".foodstream.live") {
 			return true
 		}
 		log.Printf("[WS] CheckOrigin rejected origin: %s", origin)

@@ -267,7 +267,7 @@ déduit l'adresse de l'API de celle de Metro.
   Puis `npx expo start --dev-client --port 8082` (ou `make mobile`) et ouvrez
   l'application.
 
-- **Identifiants** : `tv.foodstream.app` sur Android et iOS, projet EAS
+- **Identifiants** : `live.foodstream.app` sur Android et iOS, projet EAS
   `etchebest` de l'organisation `foodstream-org`. La connexion Google dépend de
   ces identifiants : un client OAuth Android (identifiant + empreinte SHA-1 de
   la clé de signature, debug et EAS) et un client OAuth iOS (bundle ID) dans
@@ -516,7 +516,7 @@ Avant une mise en production, vérifiez au minimum :
   échoue, relancez-le depuis l'onglet Actions avec le tag de la release.
   - Le résumé du run donne le SHA-1 de la clé de signature. La connexion Google
     ne marche dans l'APK qu'une fois créé un client OAuth **Android** avec ce
-    SHA-1 et `tv.foodstream.app`, et son identifiant ajouté à
+    SHA-1 et `live.foodstream.app`, et son identifiant ajouté à
     `GOOGLE_MOBILE_CLIENT_IDS` sur le serveur.
 - **Builds EAS** (`eas-build.yml`) : build mobile sur les serveurs d'Expo, sans
   Mac pour iOS. Lancement à la main depuis l'onglet Actions (profil et
