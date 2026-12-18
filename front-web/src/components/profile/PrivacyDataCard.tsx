@@ -302,7 +302,7 @@ export default function PrivacyDataCard() {
                 type="button"
                 onClick={closeConfirm}
                 disabled={deleting}
-                className="inline-flex items-center justify-center rounded-2xl border border-black/15 bg-white shadow-sm px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-[#fffaf2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:text-gray-200 dark:hover:bg-white/10"
+                className="inline-flex items-center justify-center rounded-2xl border border-black/15 bg-white shadow-sm px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-[#fffaf2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
               >
                 {t("profile.privacy.delete.cancel")}
               </button>
