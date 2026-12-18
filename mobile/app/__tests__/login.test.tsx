@@ -33,15 +33,20 @@ const mockGoogleSignin = {
     configure: jest.fn(),
     hasPlayServices: jest.fn(() => Promise.resolve(true)),
     signIn: jest.fn(),
+    signOut: jest.fn(() => Promise.resolve(null)),
     getTokens: jest.fn(),
 };
+// What signIn resolves with in @react-native-google-signin v17 (cancelling resolves too, it does not throw).
+const GOOGLE_SUCCESS = { type: 'success', data: {} };
 jest.mock('@react-native-google-signin/google-signin', () => ({
     GoogleSignin: {
         configure: (...args: unknown[]) => mockGoogleSignin.configure(...args),
         hasPlayServices: () => mockGoogleSignin.hasPlayServices(),
         signIn: () => mockGoogleSignin.signIn(),
+        signOut: () => mockGoogleSignin.signOut(),
         getTokens: () => mockGoogleSignin.getTokens(),
     },
+    isSuccessResponse: (response: { type?: string } | undefined) => response?.type === 'success',
     statusCodes: {
         SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
         IN_PROGRESS: 'IN_PROGRESS',
@@ -325,7 +330,7 @@ describe('LoginScreen', () => {
 
     describe('Google sign-in', () => {
         it('signs in with the native Google token, then loads the profile and goes home', async () => {
-            mockGoogleSignin.signIn.mockResolvedValueOnce({});
+            mockGoogleSignin.signIn.mockResolvedValueOnce(GOOGLE_SUCCESS);
             mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: 'google-access' });
             mockedApi.loginWithGoogle.mockResolvedValueOnce({ token: 'app-token' });
             mockedApi.getProfile.mockResolvedValueOnce(PROFILE);
@@ -337,6 +342,34 @@ describe('LoginScreen', () => {
             expect(mockedApi.loginWithGoogle).toHaveBeenCalledWith('google-access');
             expect(mockedApi.getProfile).toHaveBeenCalledWith('app-token');
             expect(mockedSaveAuth).toHaveBeenCalledWith('app-token', expect.objectContaining({ id: 'u1' }));
+        });
+
+        it('forgets the cached Google account first, so the account picker is always shown', async () => {
+            mockGoogleSignin.signIn.mockResolvedValueOnce(GOOGLE_SUCCESS);
+            mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: 'google-access' });
+            mockedApi.loginWithGoogle.mockResolvedValueOnce({ token: 'app-token' });
+            mockedApi.getProfile.mockResolvedValueOnce(PROFILE);
+
+            const { getByTestId } = render(<LoginScreen />);
+            fireEvent.press(getByTestId('google-login-button'));
+
+            await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
+            expect(mockGoogleSignin.signOut).toHaveBeenCalledTimes(1);
+            expect(mockGoogleSignin.signOut.mock.invocationCallOrder[0]).toBeLessThan(
+                mockGoogleSignin.signIn.mock.invocationCallOrder[0]
+            );
+        });
+
+        it('shows a neutral message when the user closes the account picker', async () => {
+            mockGoogleSignin.signIn.mockResolvedValueOnce({ type: 'cancelled', data: null });
+
+            const { getByTestId, getByText, queryByText } = render(<LoginScreen />);
+            fireEvent.press(getByTestId('google-login-button'));
+
+            await waitFor(() => expect(getByText('Connexion annulée.')).toBeTruthy());
+            expect(queryByText('Erreur inattendue de connexion avec Google.')).toBeNull();
+            expect(mockGoogleSignin.getTokens).not.toHaveBeenCalled();
+            expect(mockedApi.loginWithGoogle).not.toHaveBeenCalled();
         });
 
         it('shows a neutral message when the user cancels', async () => {
@@ -372,7 +405,7 @@ describe('LoginScreen', () => {
         });
 
         it('fails when Google gives no access token', async () => {
-            mockGoogleSignin.signIn.mockResolvedValueOnce({});
+            mockGoogleSignin.signIn.mockResolvedValueOnce(GOOGLE_SUCCESS);
             mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: '' });
 
             const { getByTestId, getByText } = render(<LoginScreen />);
@@ -383,7 +416,7 @@ describe('LoginScreen', () => {
         });
 
         it('shows the ban message when the backend refuses a banned Google account', async () => {
-            mockGoogleSignin.signIn.mockResolvedValueOnce({});
+            mockGoogleSignin.signIn.mockResolvedValueOnce(GOOGLE_SUCCESS);
             mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: 'google-access' });
             mockedApi.loginWithGoogle.mockRejectedValueOnce(
                 new ApiError('your account is banned', 403, { error: 'your account is banned', bannedUntil: null })
@@ -396,7 +429,7 @@ describe('LoginScreen', () => {
         });
 
         it('tells the user to wait when the server limits the Google sign-ins (429)', async () => {
-            mockGoogleSignin.signIn.mockResolvedValueOnce({});
+            mockGoogleSignin.signIn.mockResolvedValueOnce(GOOGLE_SUCCESS);
             mockGoogleSignin.getTokens.mockResolvedValueOnce({ accessToken: 'google-access' });
             mockedApi.loginWithGoogle.mockRejectedValueOnce(
                 new ApiError('too many requests', 429, { error: 'too many requests, try again later', code: 'RATE_LIMITED', retryAfterSec: 90 })
@@ -419,7 +452,7 @@ describe('LoginScreen', () => {
             fireEvent.press(getByTestId('google-login-button'));
             fireEvent.press(getByTestId('google-login-button'));
             await act(async () => {
-                resolveSignIn({});
+                resolveSignIn(GOOGLE_SUCCESS);
             });
 
             expect(mockGoogleSignin.signIn).toHaveBeenCalledTimes(1);

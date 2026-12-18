@@ -229,8 +229,8 @@ export default function SettingsScreen(): React.JSX.Element {
 		setSigningOut(true);
 		try {
 			await authService.logout();
-			await forgetGoogleAccount();
 		} finally {
+			await forgetGoogleAccount();
 			router.replace('/login');
 		}
 	}, [router, signingOut]);
@@ -290,9 +290,10 @@ export default function SettingsScreen(): React.JSX.Element {
 		}
 		try {
 			await authService.logout();
-			// The account is gone: withdraw Google's grant too, so signing up again asks for an account and consent.
-			await forgetGoogleAccount({ revoke: true });
 		} finally {
+			// The account is gone: withdraw Google's grant too (even if clearing local storage failed), so signing
+			// up again asks for an account and consent.
+			await forgetGoogleAccount({ revoke: true });
 			router.replace('/login');
 		}
 	}, [router, t]);

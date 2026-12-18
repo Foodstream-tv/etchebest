@@ -139,13 +139,17 @@ export default function GoogleAuthButton({
             return;
         }
 
-        const { GoogleSignin } = nativeModule;
+        const { GoogleSignin, isSuccessResponse } = nativeModule;
         GoogleSignin.configure({ webClientId: googleWebClientId });
 
         await GoogleSignin.hasPlayServices();
         // Forget the account cached by an earlier sign-in, so the account picker is always shown.
         await forgetGoogleAccount();
-        await GoogleSignin.signIn();
+        // Closing the picker resolves with { type: 'cancelled' } (it does not throw): getTokens would then fail.
+        if (!isSuccessResponse(await GoogleSignin.signIn())) {
+            show(t('auth.google.cancelled'), 'info');
+            return;
+        }
         const { accessToken } = await GoogleSignin.getTokens();
 
         if (!accessToken) {

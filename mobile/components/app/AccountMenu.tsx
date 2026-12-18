@@ -41,8 +41,8 @@ export default function AccountMenu({ user }: Readonly<{ user: StoredUser | null
         setSigningOut(true);
         try {
             await authService.logout();
-            await forgetGoogleAccount();
         } finally {
+            await forgetGoogleAccount();
             close();
             setSigningOut(false);
             router.replace('/login');
