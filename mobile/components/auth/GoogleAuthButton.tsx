@@ -1,6 +1,5 @@
 import { makeRedirectUri } from 'expo-auth-session';
 import * as GoogleAuth from 'expo-auth-session/providers/google';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,10 +13,14 @@ import apiService from '@/services/api';
 import { formatBanMessage } from '@/services/session';
 import { bodyString, isBannedError, rateLimitedMessage } from '@/utils/authErrors';
 import { completeSignIn, ProfileUnavailableError } from '@/utils/completeSignIn';
+import {
+    forgetGoogleAccount,
+    type GoogleSigninModule,
+    isExpoGo,
+    isNativeGoogleSignInSupported,
+    loadGoogleSignin,
+} from '@/utils/googleSession';
 
-const isExpoGo =
-    Platform.OS !== 'web' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-const isNativeGoogleSignInSupported = Platform.OS !== 'web' && !isExpoGo;
 // Public OAuth client ids (not secrets): safe to ship in the bundle.
 const googleWebClientId = appConfig.googleClientId;
 const googleAndroidClientId = appConfig.googleAndroidClientId || googleWebClientId;
@@ -35,14 +38,6 @@ const googleRedirectUri =
 WebBrowser.maybeCompleteAuthSession();
 
 type Tone = 'info' | 'error';
-
-type GoogleSigninModule = typeof import('@react-native-google-signin/google-signin');
-
-/** Lazy `require`: the native module only exists in dev-client / production builds (not Expo Go, not web). */
-function loadGoogleSignin(): GoogleSigninModule {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('@react-native-google-signin/google-signin') as GoogleSigninModule;
-}
 
 type GoogleAuthButtonProps = {
     disabled?: boolean;
@@ -81,6 +76,8 @@ export default function GoogleAuthButton({
         redirectUri: googleRedirectUri || undefined,
         responseType: 'token',
         scopes: ['openid', 'profile', 'email'],
+        // Always ask which Google account to use, rather than reuse the browser's last one silently.
+        selectAccount: true,
     });
 
     const show = useCallback((text: string, tone: Tone) => {
@@ -146,6 +143,8 @@ export default function GoogleAuthButton({
         GoogleSignin.configure({ webClientId: googleWebClientId });
 
         await GoogleSignin.hasPlayServices();
+        // Forget the account cached by an earlier sign-in, so the account picker is always shown.
+        await forgetGoogleAccount();
         await GoogleSignin.signIn();
         const { accessToken } = await GoogleSignin.getTokens();
 

@@ -77,9 +77,10 @@ func GoogleStartAuth(googleClientID string, redirectURI string) gin.HandlerFunc 
 			return
 		}
 
-		// Build Google OAuth URL
+		// Build Google OAuth URL. prompt=select_account: Google always asks which account to use, rather than
+		// reuse the browser session silently (after an account deletion, that silently created a new account).
 		googleAuthURL := fmt.Sprintf(
-			"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+profile+email&state=%s",
+			"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+profile+email&prompt=select_account&state=%s",
 			url.QueryEscape(clientID),
 			url.QueryEscape(redURI),
 			url.QueryEscape(state),

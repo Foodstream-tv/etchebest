@@ -18,6 +18,7 @@ import authService from '@/services/auth';
 import { ApiError } from '@/services/http';
 import preferencesService, { NotificationChannel, NotificationPreferences } from '@/services/preferences';
 import { shareMyData } from '@/utils/exportData';
+import { forgetGoogleAccount } from '@/utils/googleSession';
 import toast from '@/utils/toast';
 
 const REGIONS = {
@@ -228,6 +229,7 @@ export default function SettingsScreen(): React.JSX.Element {
 		setSigningOut(true);
 		try {
 			await authService.logout();
+			await forgetGoogleAccount();
 		} finally {
 			router.replace('/login');
 		}
@@ -288,6 +290,8 @@ export default function SettingsScreen(): React.JSX.Element {
 		}
 		try {
 			await authService.logout();
+			// The account is gone: withdraw Google's grant too, so signing up again asks for an account and consent.
+			await forgetGoogleAccount({ revoke: true });
 		} finally {
 			router.replace('/login');
 		}
