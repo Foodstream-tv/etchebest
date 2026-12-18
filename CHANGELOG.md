@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/Foodstream-tv/etchebest/compare/v0.4.0...v0.4.1) (2026-12-18)
+
+
+### Corrections
+
+* **auth:** always ask which Google account to use, forget it on sign-out ([#483](https://github.com/Foodstream-tv/etchebest/issues/483)) ([87d8f82](https://github.com/Foodstream-tv/etchebest/commit/87d8f82eb7b3fdf34a6eb5b9923feb7e37a97111))
+* **web:** give the delete-account Cancel button a dark background ([#482](https://github.com/Foodstream-tv/etchebest/issues/482)) ([9e80c87](https://github.com/Foodstream-tv/etchebest/commit/9e80c87e02cef69e72ef353249dba538cb1e594c))
+* **web:** use the Foodstream cloche as favicon instead of Next's default ([#480](https://github.com/Foodstream-tv/etchebest/issues/480)) ([3770557](https://github.com/Foodstream-tv/etchebest/commit/3770557cab1347b64725ae9dfe6d33f38f603ba3))
+
 ## [0.4.0](https://github.com/Foodstream-tv/etchebest/compare/v0.3.0...v0.4.0) (2026-12-16)
 
 
