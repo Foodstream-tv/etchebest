@@ -8,6 +8,7 @@ import Avatar from '@/components/ui/Avatar';
 import { useI18n } from '@/contexts/LanguageContext';
 import { makeStyles, useTheme } from '@/contexts/ThemeContext';
 import { authService, StoredUser } from '@/services/auth';
+import { forgetGoogleAccount } from '@/utils/googleSession';
 
 import { HEADER_HEIGHT } from './metrics';
 
@@ -41,6 +42,7 @@ export default function AccountMenu({ user }: Readonly<{ user: StoredUser | null
         try {
             await authService.logout();
         } finally {
+            await forgetGoogleAccount();
             close();
             setSigningOut(false);
             router.replace('/login');

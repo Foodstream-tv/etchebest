@@ -143,3 +143,25 @@ func TestARateLimitedCallbackEndsTheSignIn(t *testing.T) {
 		t.Fatalf("deleted cookies %v, want the state and the return page", gone)
 	}
 }
+
+// Without prompt=select_account, Google reuses the browser's session and earlier consent and comes straight back:
+// after deleting their account, a user clicking "Sign up with Google" was signed into a new account without a screen.
+func TestGoogleSignInAlwaysAsksWhichAccountToUse(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.GET("/start", GoogleStartAuth("client-id", "https://example.test/api/auth/google/callback"))
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/start", nil))
+
+	if w.Code != http.StatusTemporaryRedirect {
+		t.Fatalf("status = %d, want %d", w.Code, http.StatusTemporaryRedirect)
+	}
+	loc, err := url.Parse(w.Header().Get("Location"))
+	if err != nil {
+		t.Fatalf("bad Location: %v", err)
+	}
+	if got := loc.Query().Get("prompt"); got != "select_account" {
+		t.Fatalf("prompt = %q, want select_account (Location %s)", got, loc)
+	}
+}
