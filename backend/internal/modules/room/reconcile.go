@@ -18,6 +18,9 @@ var (
 	hostAbsentGrace = 60 * time.Second
 	// A scheduled live blocks its host (one active or scheduled live per person) until then.
 	staleScheduledAfter = 12 * time.Hour
+	// A live started with "go live now" whose host never connected is ended after this: it is listed as live,
+	// with nothing to watch, and blocks its host. Long enough to set the camera up and get through a slow join.
+	hostNeverCameAfter = 5 * time.Minute
 )
 
 // Must be called with mu held.
@@ -115,6 +118,7 @@ func EndStaleScheduledLives(db *gorm.DB, now time.Time) []string {
 func StartScheduledLivesJanitor(ctx context.Context, db *gorm.DB, interval time.Duration) {
 	go func() {
 		EndStaleScheduledLives(db, time.Now())
+		EndLivesWhoseHostNeverCame(db, time.Now())
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -123,7 +127,37 @@ func StartScheduledLivesJanitor(ctx context.Context, db *gorm.DB, interval time.
 				return
 			case now := <-ticker.C:
 				EndStaleScheduledLives(db, now)
+				EndLivesWhoseHostNeverCame(db, now)
 			}
 		}
 	}()
+}
+
+// EndLivesWhoseHostNeverCame ends the running lives started more than hostNeverCameAfter ago whose host never
+// connected, and that nobody is connected to. The host-absent timer only covers a host who connected then left:
+// without this, a live created with "go live now" by a host who never published stayed live until a restart.
+func EndLivesWhoseHostNeverCame(db *gorm.DB, now time.Time) []string {
+	var running []liveModule.Live
+	if err := db.Select("id", roomIDColumn).
+		Where("status = ? AND COALESCE(started_at, created_at) < ?", "live", now.Add(-hostNeverCameAfter)).
+		Find(&running).Error; err != nil {
+		log.Printf("[RECONCILE] could not list the running lives: %v", err)
+		return nil
+	}
+	var ended []string
+	for _, l := range running {
+		mu.Lock()
+		room := peekLiveRoom(l.RoomID)
+		if isClosing(l.RoomID) || (room != nil && (!room.HostConnectedAt.IsZero() || room.HostPeerCon != nil ||
+			room.hostAbsentTimer != nil || len(room.Connections) > 0)) {
+			mu.Unlock()
+			continue
+		}
+		conns := detachRoom(room, l.RoomID)
+		mu.Unlock()
+		finishRoom(db, l.RoomID, "the host never connected", conns)
+		ended = append(ended, l.RoomID)
+		log.Printf("[RECONCILE] live %d (room %s) never received its host: ended", l.ID, l.RoomID)
+	}
+	return ended
 }

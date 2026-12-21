@@ -136,7 +136,8 @@ func main() {
 	if err := live.EnsureActiveLiveIndex(db); err != nil {
 		log.Printf("[LIVE] one-active-live index not created (a user still holds several active lives?): %v", err)
 	}
-	room.StartScheduledLivesJanitor(context.Background(), db, 10*time.Minute)
+	// Every minute: it also ends the lives whose host never connected, which are listed as live meanwhile.
+	room.StartScheduledLivesJanitor(context.Background(), db, time.Minute)
 	audit.StartPurgeLoop(context.Background(), db, 24*time.Hour)
 	hls.StartJanitor(context.Background())
 	account.StartPurgeLoop(context.Background(), db, time.Hour)
