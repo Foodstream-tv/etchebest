@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.2](https://github.com/Foodstream-tv/etchebest/compare/v0.4.1...v0.4.2) (2026-12-21)
+
+
+### Corrections
+
+* **db:** fail on a database that cannot be reached, size the pool ([#490](https://github.com/Foodstream-tv/etchebest/issues/490)) ([04c22b9](https://github.com/Foodstream-tv/etchebest/commit/04c22b945a386ed4706149b2f367b8151e2fdfdf))
+* **live:** end the lives whose host never connected ([#489](https://github.com/Foodstream-tv/etchebest/issues/489)) ([0f2a35e](https://github.com/Foodstream-tv/etchebest/commit/0f2a35eacac5d9972038f35a8da2f96c65683487))
+* **scrape:** require a signed-in user and limit the recipe import ([#493](https://github.com/Foodstream-tv/etchebest/issues/493)) ([daf6b8f](https://github.com/Foodstream-tv/etchebest/commit/daf6b8f2de9d12067bb584091cffd42f789a51f2))
+
+
+### Performances
+
+* **chat:** index the chat of a room, return a window and the new messages ([#491](https://github.com/Foodstream-tv/etchebest/issues/491)) ([2af5121](https://github.com/Foodstream-tv/etchebest/commit/2af51216553bf02b7529d79a576f88f493dcb2cf))
+
 ## [0.4.1](https://github.com/Foodstream-tv/etchebest/compare/v0.4.0...v0.4.1) (2026-12-18)
 
 
