@@ -101,6 +101,8 @@ func TestTheCostlySignedInRoutesAreLimitedPerAccount(t *testing.T) {
 		{"disconnect", 60, [][2]string{{http.MethodPost, "/api/rooms/r/disconnect"}}},
 		{"chat message", 30, [][2]string{{http.MethodPost, "/api/rooms/r/chat"}}},
 		{"image upload", 30, [][2]string{{http.MethodPost, "/api/uploads/image"}}},
+		// Not a Marmiton page: refused before any fetch, which keeps the test offline.
+		{"recipe import", 20, [][2]string{{http.MethodGet, "/api/scrape/marmiton?url=https://example.com/"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// Fresh accounts per route: the limits are per route, and this keeps each case on its own.
@@ -144,5 +146,15 @@ func TestReleasingIsNotBlockedByTheBudgetOfTheActionItUndoes(t *testing.T) {
 		if code := asUser(r, tc.release[0], tc.release[1], alice); code == http.StatusTooManyRequests {
 			t.Fatalf("%s %s once %s %s is used up: 429", tc.release[0], tc.release[1], tc.spend[0], tc.spend[1])
 		}
+	}
+}
+
+// The recipe import makes the server fetch a page: it was public, so anybody could have it fetch Marmiton for them.
+func TestTheRecipeImportNeedsASignedInUser(t *testing.T) {
+	r, _ := apiLimitsApp(t)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/scrape/marmiton?url=https://www.marmiton.org/recettes/x.aspx", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous recipe import: %d, want 401", w.Code)
 	}
 }

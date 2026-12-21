@@ -177,7 +177,8 @@ func Routes(r *gin.Engine, db *gorm.DB, jwtToken string, stunServerURL string, w
 	// Not a plain static folder: a replay that was removed, or whose live was deleted, is no longer served.
 	replaysGroup.GET("/*filepath", live.ServeReplay(db))
 	replaysGroup.HEAD("/*filepath", live.ServeReplay(db))
-	r.GET("/api/scrape/marmiton", scrape.ScrapeMarmiton())
+	// Signed in and limited: each call makes the server fetch a page (the Studio, web and mobile, is signed in).
+	api.GET("/scrape/marmiton", apiLimits.scrape, scrape.ScrapeMarmiton())
 
 	// Not found
 	r.NoRoute(func(c *gin.Context) {
