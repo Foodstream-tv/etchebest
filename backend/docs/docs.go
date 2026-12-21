@@ -19,6 +19,71 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/admin/rooms/{roomId}/chats/{chatId}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes a chat by it's ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms chats"
+                ],
+                "summary": "Delete chat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "roomId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Chat ID",
+                        "name": "chatId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "message: successfully deleted chat",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "error: chat not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "error: failed to delete the chat",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/admin/users": {
             "get": {
                 "security": [
@@ -1268,14 +1333,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/rooms/{roomId}/chats": {
+        "/api/rooms/{roomId}/chat": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Deletes a chat by it's ID",
+                "description": "The messages of a room, oldest first: at most the latest 200. With after (the id of a message of the room), only the ones posted after it.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1285,13 +1350,105 @@ const docTemplate = `{
                 "tags": [
                     "rooms chats"
                 ],
-                "summary": "Delete chat",
+                "summary": "Get the chat of a room",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "roomId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "ID of the last message the client has",
+                        "name": "after",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/chat.GetChat"
+                            }
+                        }
                     },
                     "500": {
-                        "description": "ErrRecordNotFound record not found error",
+                        "description": "error: failed to get chats from room id {roomId}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Posts a new chat to the room and returns it",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms chats"
+                ],
+                "summary": "Create chat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "roomId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Message",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/chat.PostChat"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/chat.GetChat"
+                        }
+                    },
+                    "400": {
+                        "description": "error: failed to post a chat",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "error: room not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "error: failed to post a chat",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -2585,11 +2742,8 @@ const docTemplate = `{
                 }
             }
         },
-        "chat.Chat": {
+        "chat.GetChat": {
             "type": "object",
-            "required": [
-                "message"
-            ],
             "properties": {
                 "createdAt": {
                     "type": "string"
@@ -2600,11 +2754,20 @@ const docTemplate = `{
                 "message": {
                     "type": "string"
                 },
-                "roomId": {
+                "username": {
                     "type": "string"
-                },
-                "userId": {
-                    "type": "string"
+                }
+            }
+        },
+        "chat.PostChat": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "maxLength": 500
                 }
             }
         },

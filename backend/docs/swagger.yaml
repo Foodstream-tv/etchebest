@@ -262,7 +262,7 @@ definitions:
     required:
     - code
     type: object
-  chat.Chat:
+  chat.GetChat:
     properties:
       createdAt:
         type: string
@@ -270,9 +270,13 @@ definitions:
         type: string
       message:
         type: string
-      roomId:
+      username:
         type: string
-      userId:
+    type: object
+  chat.PostChat:
+    properties:
+      message:
+        maxLength: 500
         type: string
     required:
     - message
@@ -628,6 +632,48 @@ info:
   title: Etchebest API
   version: "1.0"
 paths:
+  /api/admin/rooms/{roomId}/chats/{chatId}:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes a chat by it's ID
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Chat ID
+        in: path
+        name: chatId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'message: successfully deleted chat'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: 'error: chat not found'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: 'error: failed to delete the chat'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete chat
+      tags:
+      - rooms chats
   /api/admin/users:
     get:
       consumes:
@@ -1410,25 +1456,86 @@ paths:
       summary: Get room by ID
       tags:
       - rooms
-  /api/rooms/{roomId}/chats:
+  /api/rooms/{roomId}/chat:
     get:
       consumes:
       - application/json
-      description: Deletes a chat by it's ID
+      description: 'The messages of a room, oldest first: at most the latest 200.
+        With after (the id of a message of the room), only the ones posted after it.'
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: ID of the last message the client has
+        in: query
+        name: after
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
+          schema:
+            items:
+              $ref: '#/definitions/chat.GetChat'
+            type: array
         "500":
-          description: ErrRecordNotFound record not found error
+          description: 'error: failed to get chats from room id {roomId}'
           schema:
             additionalProperties:
               type: string
             type: object
       security:
       - BearerAuth: []
-      summary: Delete chat
+      summary: Get the chat of a room
+      tags:
+      - rooms chats
+    post:
+      consumes:
+      - application/json
+      description: Posts a new chat to the room and returns it
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Message
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/chat.PostChat'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/chat.GetChat'
+        "400":
+          description: 'error: failed to post a chat'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: 'error: room not found'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: 'error: failed to post a chat'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create chat
       tags:
       - rooms chats
   /api/rooms/{roomId}/disconnect:
