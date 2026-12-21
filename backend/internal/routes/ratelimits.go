@@ -88,7 +88,7 @@ func newAuthRateLimits() authRateLimits {
 // What gives something back (cancelling a reservation, leaving a room) has its own count: using up the budget of
 // the action it undoes never stops a user from releasing what they hold.
 type apiRateLimits struct {
-	poll, answer, ice, join, wsTicket, reserve, cancelReserve, createRoom, kick, leave, chat, upload gin.HandlerFunc
+	poll, answer, ice, join, wsTicket, reserve, cancelReserve, createRoom, kick, leave, chat, upload, scrape gin.HandlerFunc
 }
 
 func newAPIRateLimits() apiRateLimits {
@@ -114,5 +114,7 @@ func newAPIRateLimits() apiRateLimits {
 		leave:         perUser("room-leave", 60, minute),
 		chat:          perUser("chat-message", 30, minute),
 		upload:        perUser("upload-image", 30, 60*minute),
+		// Each import is a server-side fetch of up to 15 s to Marmiton: a person imports a few recipes, not dozens.
+		scrape: perUser("scrape-recipe", 20, 10*minute),
 	}
 }

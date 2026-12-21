@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	neturl "net/url"
 	"regexp"
@@ -41,6 +42,12 @@ func parseISODuration(d string) int {
 }
 
 var (
+	jsonLdRegex     = regexp.MustCompile(`(?s)<script[^>]*type=["']application(?:/|&#x2F;|&#47;)ld(?:\+|&#x2B;|&#43;)json["'][^>]*>(.*?)</script>`)
+	utensilsRegex   = regexp.MustCompile(`class="recipe-utensil__name"[^>]*>([^<]+)`)
+	titleRegex      = regexp.MustCompile(`(?i)<title>([^<]+)</title>`)
+	stepListRegex   = regexp.MustCompile(`(?s)<div[^>]*class="recipe-step-list__container"[^>]*>(.*?)</div>`)
+	singleStepRegex = regexp.MustCompile(`(?s)<p[^>]*class="recipe-step-list__container__step__text"[^>]*>(.*?)</p>`)
+	restTimeRegex   = regexp.MustCompile(`(?i)temps de repos\s*:\s*(\d+)\s*min`)
 	htmlTagRegex    = regexp.MustCompile(`<[^>]*>`)
 	stepPrefixRegex = regexp.MustCompile(`^(?:(?:É|E)tape\s*\d+\s*[:\.\-]\s*|\d+[\.\)\-]\s*)`)
 	whitespaceRegex = regexp.MustCompile(`\s+`)
@@ -139,7 +146,7 @@ func ScrapeMarmiton() gin.HandlerFunc {
 		}
 		req, err := http.NewRequest("GET", url, nil)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to create request: %v", err)})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create the request"})
 			return
 		}
 
@@ -151,7 +158,8 @@ func ScrapeMarmiton() gin.HandlerFunc {
 
 		resp, err := client.Do(req)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to fetch URL: %v", err)})
+			log.Printf("scrape: fetching %s: %v", req.URL.Redacted(), err)
+			c.JSON(http.StatusBadGateway, gin.H{"error": "failed to fetch the page"})
 			return
 		}
 		defer resp.Body.Close()
@@ -163,7 +171,8 @@ func ScrapeMarmiton() gin.HandlerFunc {
 
 		bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxPageBytes))
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to read response: %v", err)})
+			log.Printf("scrape: reading %s: %v", req.URL.Redacted(), err)
+			c.JSON(http.StatusBadGateway, gin.H{"error": "failed to read the page"})
 			return
 		}
 		htmlContent := string(bodyBytes)
@@ -174,7 +183,6 @@ func ScrapeMarmiton() gin.HandlerFunc {
 		var steps []string
 		var prepTime, cookTime, restTime int
 
-		jsonLdRegex := regexp.MustCompile(`(?s)<script[^>]*type=["']application(?:/|&#x2F;|&#47;)ld(?:\+|&#x2B;|&#43;)json["'][^>]*>(.*?)</script>`)
 		matches := jsonLdRegex.FindAllStringSubmatch(htmlContent, -1)
 
 		for _, match := range matches {
@@ -228,7 +236,6 @@ func ScrapeMarmiton() gin.HandlerFunc {
 		var utensils []string
 		utensilsMap := make(map[string]bool)
 
-		utensilsRegex := regexp.MustCompile(`class="recipe-utensil__name"[^>]*>([^<]+)`)
 		utMatches := utensilsRegex.FindAllStringSubmatch(htmlContent, -1)
 		for _, utMatch := range utMatches {
 			if len(utMatch) >= 2 {
@@ -261,7 +268,6 @@ func ScrapeMarmiton() gin.HandlerFunc {
 
 		// Fallback title / description from og:tags if JSON-LD parsing failed
 		if recipeTitle == "" {
-			titleRegex := regexp.MustCompile(`(?i)<title>([^<]+)</title>`)
 			if tMatch := titleRegex.FindStringSubmatch(htmlContent); len(tMatch) >= 2 {
 				recipeTitle = strings.TrimSpace(tMatch[1])
 				// Clean title suffix
@@ -272,9 +278,7 @@ func ScrapeMarmiton() gin.HandlerFunc {
 
 		// Fallback steps extraction from HTML list items if JSON-LD had none
 		if len(steps) == 0 {
-			stepRegex := regexp.MustCompile(`(?s)<div[^>]*class="recipe-step-list__container"[^>]*>(.*?)</div>`)
-			if stepListMatch := stepRegex.FindString(htmlContent); stepListMatch != "" {
-				singleStepRegex := regexp.MustCompile(`(?s)<p[^>]*class="recipe-step-list__container__step__text"[^>]*>(.*?)</p>`)
+			if stepListMatch := stepListRegex.FindString(htmlContent); stepListMatch != "" {
 				singleMatches := singleStepRegex.FindAllStringSubmatch(stepListMatch, -1)
 				for _, sm := range singleMatches {
 					if len(sm) >= 2 {
@@ -288,7 +292,6 @@ func ScrapeMarmiton() gin.HandlerFunc {
 		}
 
 		// Fallback rest time search in text
-		restTimeRegex := regexp.MustCompile(`(?i)temps de repos\s*:\s*(\d+)\s*min`)
 		if rMatches := restTimeRegex.FindStringSubmatch(htmlContent); len(rMatches) >= 2 {
 			var rMins int
 			if _, err := fmt.Sscanf(rMatches[1], "%d", &rMins); err == nil {
