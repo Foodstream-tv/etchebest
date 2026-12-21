@@ -23,19 +23,51 @@ func RoomExists(db *gorm.DB, roomID string) (bool, error) {
 	return count > 0, nil
 }
 
-func GetAllChatsByRoomID(db *gorm.DB, roomID string) ([]GetChat, error) {
-	var chats []GetChat
+// GetAllChatsByRoomID returns the messages of a room, oldest first: at most ChatWindow, the latest ones. With
+// afterID (a message of this room), only the messages posted after it; an unknown afterID is ignored.
+func GetAllChatsByRoomID(db *gorm.DB, roomID, afterID string) ([]GetChat, error) {
+	cursor := ""
+	args := []any{roomID}
+	if afterID != "" {
+		var after Chat
+		err := db.Select("id", "created_at").Where("id = ? AND room_id = ?", afterID, roomID).Take(&after).Error
+		switch {
+		case err == nil:
+			cursor = "AND (c.created_at, c.id) > (?, ?)"
+			args = append(args, after.CreatedAt, after.ID)
+		case !errors.Is(err, gorm.ErrRecordNotFound):
+			return nil, err
+		}
+	}
+	args = append(args, ChatWindow)
+	chats := []GetChat{}
 	err := db.Raw(`
-		SELECT c.id, u.username, c.message
-		FROM chats c
-		JOIN users u ON u.id = c.user_id
-		WHERE c.room_id = ?
-		ORDER BY c.created_at ASC
-	`, roomID).Scan(&chats).Error
+		SELECT * FROM (
+			SELECT c.id, u.username, c.message, c.created_at
+			FROM chats c
+			JOIN users u ON u.id = c.user_id
+			WHERE c.room_id = ? `+cursor+`
+			ORDER BY c.created_at DESC, c.id DESC
+			LIMIT ?
+		) latest
+		ORDER BY created_at ASC, id ASC
+	`, args...).Scan(&chats).Error
 	if err != nil {
 		return nil, err
 	}
 	return chats, nil
+}
+
+// GetChatByID returns one message of a room with its author's name.
+func GetChatByID(db *gorm.DB, roomID, chatID string) (GetChat, error) {
+	var chat GetChat
+	err := db.Raw(`
+		SELECT c.id, u.username, c.message, c.created_at
+		FROM chats c
+		JOIN users u ON u.id = c.user_id
+		WHERE c.room_id = ? AND c.id = ?
+	`, roomID, chatID).Scan(&chat).Error
+	return chat, err
 }
 
 func isChatIdInRoom(db *gorm.DB, roomId string, chatId string) (bool, error) {
@@ -49,7 +81,7 @@ func isChatIdInRoom(db *gorm.DB, roomId string, chatId string) (bool, error) {
 func DeleteChatById(db *gorm.DB, roomId string, chatId string) error {
 	exists, err := isChatIdInRoom(db, roomId, chatId)
 	if err != nil {
-		return errors.New("the room id " + roomId + " does not contain chat " + chatId)
+		return err
 	}
 	if !exists {
 		return gorm.ErrRecordNotFound

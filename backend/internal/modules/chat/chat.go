@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -12,19 +13,21 @@ import (
 )
 
 // GetAllChatsByRoom godoc
-// @Summary      Get all chats for a room
-// @Description  Retrieve list of all chats in a stream
+// @Summary      Get the chat of a room
+// @Description  The messages of a room, oldest first: at most the latest 200. With after (the id of a message of the room), only the ones posted after it.
 // @Tags         rooms chats
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Success      200  {object}   chat.Chat
+// @Param        roomId path  string true  "Room ID"
+// @Param        after  query string false "ID of the last message the client has"
+// @Success      200  {array}   chat.GetChat
 // @Failure      500  {object}  map[string]string "error: failed to get chats from room id {roomId}"
-// @Router       /api/rooms/{roomId}/chats [get]
+// @Router       /api/rooms/{roomId}/chat [get]
 func GetAllChatsByRoom(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		roomID := c.Param("roomId")
-		chats, err := GetAllChatsByRoomID(db, roomID)
+		chats, err := GetAllChatsByRoomID(db, roomID, c.Query("after"))
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get chats from room id " + roomID})
@@ -36,14 +39,18 @@ func GetAllChatsByRoom(db *gorm.DB) gin.HandlerFunc {
 
 // CreateNewChat godoc
 // @Summary      Create chat
-// @Description  Posts a new chat to the room
+// @Description  Posts a new chat to the room and returns it
 // @Tags         rooms chats
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Success      200  {object}   chat.Chat
-// @Failure      500  {object}  map[string]string "error: failed to create a chat"
-// @Router       /api/rooms/{roomId}/chats [get]
+// @Param        roomId path string        true "Room ID"
+// @Param        request body chat.PostChat true "Message"
+// @Success      200  {object}  chat.GetChat
+// @Failure      400  {object}  map[string]string "error: failed to post a chat"
+// @Failure      404  {object}  map[string]string "error: room not found"
+// @Failure      500  {object}  map[string]string "error: failed to post a chat"
+// @Router       /api/rooms/{roomId}/chat [post]
 func CreateNewChat(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var postChat PostChat
@@ -83,6 +90,12 @@ func CreateNewChat(db *gorm.DB) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to post a chat"})
 			return
 		}
+		// The stored message, so that a client can show it at once (and poll ?after=<id> from it).
+		created, err := GetChatByID(db, roomID, chat.ID)
+		if err != nil || created.ID == "" {
+			created = GetChat{ID: chat.ID, Message: chat.Message, CreatedAt: chat.CreatedAt}
+		}
+		c.JSON(http.StatusOK, created)
 	}
 }
 
@@ -93,16 +106,22 @@ func CreateNewChat(db *gorm.DB) gin.HandlerFunc {
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Success      200
-// @Failure      500  {object}  map[string]string "the room id {roomId} does not contain chat {chatId}"
-// @Failure		 500  {object}  map[string]string "ErrRecordNotFound record not found error"
-// @Router       /api/rooms/{roomId}/chats [get]
+// @Param        roomId path string true "Room ID"
+// @Param        chatId path string true "Chat ID"
+// @Success      200  {object}  map[string]string "message: successfully deleted chat"
+// @Failure      404  {object}  map[string]string "error: chat not found"
+// @Failure      500  {object}  map[string]string "error: failed to delete the chat"
+// @Router       /api/admin/rooms/{roomId}/chats/{chatId} [delete]
 func DeleteChat(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		chatId := c.Param("chatId")
 		roomId := c.Param("roomId")
 
 		err := DeleteChatById(db, roomId, chatId)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "chat not found"})
+			return
+		}
 		if err != nil {
 			log.Printf("chat: deleting %s in room %s: %v", chatId, roomId, err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete the chat"})

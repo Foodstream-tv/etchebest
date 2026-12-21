@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Foodstream-io/etchebest/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -173,5 +175,109 @@ func TestTheStoredMessageIsTrimmed(t *testing.T) {
 	var c Chat
 	if err := db.First(&c).Error; err != nil || c.Message != "bonjour" {
 		t.Fatalf("stored %q, %v", c.Message, err)
+	}
+}
+
+func chatReadRouter(db *gorm.DB) *gin.Engine {
+	r := chatRouter(db)
+	r.GET("/rooms/:roomId/chat", GetAllChatsByRoom(db))
+	r.DELETE("/rooms/:roomId/chats/:chatId", DeleteChat(db))
+	return r
+}
+
+func withUsersAndRoom(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	for _, stmt := range []string{
+		"DROP TABLE IF EXISTS users",
+		"CREATE TABLE users (id text PRIMARY KEY, username text)",
+		"INSERT INTO users VALUES ('user-1', 'chef')",
+		"INSERT INTO lives (room_id) VALUES ('room-1'), ('room-2')",
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func getChat(t *testing.T, r *gin.Engine, url string) []GetChat {
+	t.Helper()
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET %s: %d %s", url, w.Code, w.Body.String())
+	}
+	var got []GetChat
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+// The chat is polled every few seconds by every viewer: it returns the latest window, and only the new
+// messages when the client says what it has.
+func TestTheChatReturnsTheLatestWindowThenOnlyTheNewMessages(t *testing.T) {
+	db := testDB(t)
+	withUsersAndRoom(t, db)
+	r := chatReadRouter(db)
+	base := time.Now().Add(-time.Hour)
+	for i := 0; i < ChatWindow+5; i++ {
+		c := Chat{ID: fmt.Sprintf("m%03d", i), UserID: "user-1", RoomID: "room-1", Message: fmt.Sprint(i), CreatedAt: base.Add(time.Duration(i) * time.Second)}
+		if err := db.Create(&c).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Create(&Chat{ID: "other", UserID: "user-1", RoomID: "room-2", Message: "elsewhere"}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	all := getChat(t, r, "/rooms/room-1/chat")
+	if len(all) != ChatWindow {
+		t.Fatalf("%d messages, want the latest %d", len(all), ChatWindow)
+	}
+	if all[0].ID != "m005" || all[len(all)-1].ID != fmt.Sprintf("m%03d", ChatWindow+4) {
+		t.Fatalf("window %s..%s, want the latest ones, oldest first", all[0].ID, all[len(all)-1].ID)
+	}
+	if all[0].Username != "chef" || all[0].CreatedAt.IsZero() {
+		t.Fatalf("message %+v lacks its author or date", all[0])
+	}
+
+	next := getChat(t, r, "/rooms/room-1/chat?after=m200")
+	if len(next) != 4 || next[0].ID != "m201" || next[3].ID != "m204" {
+		t.Fatalf("after m200: %+v, want m201..m204", next)
+	}
+	if got := getChat(t, r, "/rooms/room-1/chat?after=m204"); len(got) != 0 {
+		t.Fatalf("after the last message: %+v, want none", got)
+	}
+	// A message of another room, or one that was deleted, is no cursor: the latest window is returned.
+	if got := getChat(t, r, "/rooms/room-1/chat?after=other"); len(got) != ChatWindow {
+		t.Fatalf("after a message of another room: %d messages, want the window", len(got))
+	}
+	if got := getChat(t, r, "/rooms/room-3/chat"); got == nil || len(got) != 0 {
+		t.Fatalf("an empty chat must be [] (not null): %+v", got)
+	}
+}
+
+func TestAPostedMessageIsReturnedAndAMissingOneCannotBeDeleted(t *testing.T) {
+	db := testDB(t)
+	withUsersAndRoom(t, db)
+	r := chatReadRouter(db)
+
+	w := postChat(r, "room-1", `{"message":"bonjour"}`)
+	var created GetChat
+	if err := json.Unmarshal(w.Body.Bytes(), &created); err != nil || created.ID == "" ||
+		created.Message != "bonjour" || created.Username != "chef" {
+		t.Fatalf("POST answered %d %q, want the stored message", w.Code, w.Body.String())
+	}
+
+	del := func(id string) int {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodDelete, "/rooms/room-1/chats/"+id, nil))
+		return w.Code
+	}
+	if code := del("missing"); code != http.StatusNotFound {
+		t.Fatalf("deleting a missing message: %d, want 404", code)
+	}
+	if code := del(created.ID); code != http.StatusOK {
+		t.Fatalf("deleting the message: %d, want 200", code)
 	}
 }
