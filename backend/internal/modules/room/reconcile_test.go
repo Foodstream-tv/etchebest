@@ -307,3 +307,62 @@ const (
 	statusScheduled = "scheduled"
 	statusEnded     = "ended"
 )
+
+// A live created with "go live now" whose host never connected stayed live (listed, blocking its host) until a
+// restart: it happened in production for 3 days. Only the lives nobody runs are ended.
+func TestLivesWhoseHostNeverCameAreEnded(t *testing.T) {
+	const (
+		abandonedRoom = "never-came-abandoned"
+		notInMemory   = "never-came-not-in-memory"
+		youngRoom     = "never-came-young"
+		hostCameRoom  = "never-came-host-came"
+		hostAwayRoom  = "never-came-host-away"
+		someoneRoom   = "never-came-someone-in"
+	)
+	db := testDB(t)
+	now := time.Now()
+	old := now.Add(-hostNeverCameAfter - time.Minute)
+	young := now.Add(-time.Minute)
+
+	startLive := func(roomID string, startedAt time.Time, room *Room) {
+		t.Helper()
+		l := liveModule.Live{RoomID: roomID, Title: roomID, UserID: "host-" + roomID, Status: statusLive, StartedAt: &startedAt}
+		if err := db.Create(&l).Error; err != nil {
+			t.Fatal(err)
+		}
+		createRoomRow(t, db, roomID)
+		if room != nil {
+			setLiveRoom(roomID, room)
+			t.Cleanup(func() { removeLiveRoom(roomID) })
+		}
+	}
+
+	startLive(abandonedRoom, old, &Room{ID: abandonedRoom, Host: "host"})
+	startLive(notInMemory, old, nil)
+	startLive(youngRoom, young, &Room{ID: youngRoom, Host: "host"})
+	startLive(hostCameRoom, old, &Room{ID: hostCameRoom, Host: "host", HostConnectedAt: old})
+	away := &Room{ID: hostAwayRoom, Host: "host", hostAbsentTimer: time.NewTimer(time.Hour)}
+	t.Cleanup(func() { away.hostAbsentTimer.Stop() })
+	startLive(hostAwayRoom, old, away)
+	startLive(someoneRoom, old, &Room{ID: someoneRoom, Host: "host",
+		Connections: []PeerConnection{{UserID: "guest", PeerCon: newTestPC(t)}}})
+
+	ended := EndLivesWhoseHostNeverCame(db, now)
+
+	want := map[string]string{
+		abandonedRoom: statusEnded, notInMemory: statusEnded,
+		youngRoom: statusLive, hostCameRoom: statusLive, hostAwayRoom: statusLive, someoneRoom: statusLive,
+	}
+	for id, status := range want {
+		if got := liveStatusOf(t, db, id).Status; got != status {
+			t.Errorf("%s = %s, want %s", id, got, status)
+		}
+	}
+	if len(ended) != 2 {
+		t.Errorf("ended %v, want the 2 lives nobody runs", ended)
+	}
+	if roomRowExists(t, db, abandonedRoom) || peekLiveRoom(abandonedRoom) != nil {
+		t.Error("the room of an abandoned live must be deleted, in the database and in memory")
+	}
+	assertEndedWithoutReplay(t, db, abandonedRoom)
+}
