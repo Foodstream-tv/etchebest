@@ -239,10 +239,29 @@ jobs:
           load: ${{ matrix.service == 'backend' }}
           tags: etchebest-${{ matrix.service }}:ci
 
-      # The FFmpeg that records the lives is the one the image installs (Alpine's, not pinned): a new version
-      # once stalled the recording command and every replay was lost. Record a real RTP stream with it.
+      # The FFmpeg that records the lives is Alpine's (the Alpine branch is pinned in backend/Dockerfile): a new
+      # version once stalled the recording command and every replay was lost. Record a real RTP stream with it.
+      # The tests need Go, which the final image does not have: they run in the build stage, which installs
+      # FFmpeg from the same Alpine branch.
+      - name: Build the backend test stage
+        if: matrix.service == 'backend'
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          target: build
+          push: false
+          cache-from: type=gha,scope=backend
+          load: true
+          tags: etchebest-backend-build:ci
+
       - name: Record a live with the image's FFmpeg
         if: matrix.service == 'backend'
-        run: >-
-          docker run --rm --entrypoint sh etchebest-backend:ci -c
-          'ffmpeg -version | head -1 && go test -count=1 -run "TestTheRealCommandRecordsARTPLive|TestEveryRenditionHasTheSizeOfItsRung" -v ./internal/hls/'
+        run: |
+          final="$(docker run --rm --entrypoint sh etchebest-backend:ci -c 'ffmpeg -version | head -1')"
+          tested="$(docker run --rm --entrypoint sh etchebest-backend-build:ci -c 'ffmpeg -version | head -1')"
+          echo "final image: $final"; echo "tested:      $tested"
+          if [ "$final" != "$tested" ]; then
+            echo "::error::the final image and the test stage do not have the same FFmpeg"; exit 1
+          fi
+          docker run --rm --entrypoint sh etchebest-backend-build:ci -c \
+            'go test -count=1 -run "TestTheRealCommandRecordsARTPLive|TestEveryRenditionHasTheSizeOfItsRung" -v ./internal/hls/'
